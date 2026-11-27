@@ -50,7 +50,7 @@
   119 failed / 25 passed, 0 errors; spot-checked that failures are behavioral (e.g.
   "err_001: expected issue code DOB_AGE_MISMATCH", "phi_001: PHI span '123-45-6789' (ssn) survived",
   "planted_003: expected QA-2 failure but gate passed").
-- Commits: 9bbdc37 validate tests, 4c479c7 redact tests, 9401411 qa tests (plus docs commit c9052db).
+- Commits: 9bbcdc7 validate tests, 4c479c7 redact tests, 9401411 qa tests (plus docs commit c9052db).
 - Decisions: D16 — validate(record, referral_date); letter date parsed from "Date:" line at ingest,
   no IntakeRecord schema change.
 - State: **Phase 3 complete** — tests exist and fail for the right reasons.
