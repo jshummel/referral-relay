@@ -15,3 +15,6 @@
 - The 4B extractor is noisy about the flat provenance contract: it nests provenance under section keys and emits provenance objects as field values. A lenient `mode="before"` repair validator on IntakeRecord (D23) absorbed this; strict-only validation plus the 2-retry budget was not enough.
 - `pkill -f <script>` kills the wrapping shell too when the script name appears in the shell's own command line — use `pgrep -af` to check, and match on something more specific.
 - `pkill`/`python script > file` buffers stdout; run long model-eval scripts with `python -u` so progress is visible while they run.
+- ChromaDB `query()` returns cosine *distance* (0 = identical), not similarity — invert with `score = 1 - distance` before comparing against similarity thresholds.
+- Bandit B110 flags broad `except Exception`; chromadb raises `chromadb.errors.NotFoundError` on `delete_collection` of a missing collection — catch that specific type.
+- `ruff`/`bandit` live in `.venv/bin/`, not on PATH; the kit's command list still says bare `ruff`/`bandit`.

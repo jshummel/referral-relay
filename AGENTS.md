@@ -15,22 +15,24 @@ deterministic QA gate, local llama-server inference (gemma-4-E4B chat :1234, Emb
 UI, FHIR R4 export. Single user: the project owner. `ReferralRelay_SPEC.md` (v1.4, approved)
 is the source of truth and overrides this file on conflict.
 
-**State: Phases 1–2 of 9 done (spec §9).** `uv` project + deps, config, Pydantic schemas,
-owner launch scripts, and all seed-42 synthetic datasets (`data/generated/`, `data/kb/`) exist.
-No pipeline code, tests, or commits of src beyond `schemas.py` yet. Next: Phase 3 (test-first
-validators/redaction/QA). 10GB of local model weights in `models/` (git-ignored).
+**State: Phases 1–6 of 9 done (spec §9).** Foundation, seed-42 synthetic datasets,
+ingest/redact/audit, extractor (field accuracy 0.981), validators V-1..V-6, and FR-5 dense
+retrieval (Recall@5 1.000) all complete; 235 tests pass, only the 9 Phase-7 test_qa stubs
+fail by design. Next: Phase 7 (FR-6 drafter agent + QA gate). 10GB of local model weights in
+`models/` (git-ignored).
 
-## Commands (status as of 2026-11-27, Phase 2)
+## Commands (status as of 2026-11-27, Phase 6)
 - Install:        `uv sync` (creates `.venv/`) — verified (clean audit, 165 pkgs)
 - Model servers:  `launch/chat.sh` (:8080, D14 — not spec's 1234) + `launch/embedding.sh` (:8081), owner scripts — not run by agent; verify with `curl localhost:8080/v1/models` and `:8081`
 - Regenerate data: `.venv/bin/python data/generators/generate_all.py` — verified byte-identical (seed 42, NFR-2)
 - Run/dev:        FastAPI (`src/referralrelay/api.py`) + `ui/app.py` (Streamlit) — not yet written
-- Test all:       `pytest -q tests` — `tests/` not created yet (Phase 3)
-- Test one:       `pytest tests/<file>::<test>`
-- Lint:           `ruff check src` — verified pass (`tests` arg added once `tests/` exists)
+- Test all:       `.venv/bin/python -m pytest -q tests` — 235 passed, 9 failed (Phase-7 qa stubs, by design)
+- Test one:       `.venv/bin/python -m pytest tests/<file>::<test>`
+- Lint:           `.venv/bin/ruff check src tests` — verified pass
 - Typecheck:      none in spec (ruff only)
-- Security scan:  `bandit -r src -q` — verified pass (exit 0)
-- Full check (must pass before "done"): `ruff check src tests && bandit -r src -q && pytest -q tests` (§8.3 order) — passes on `src` today; test half pending Phase 3
+- Security scan:  `.venv/bin/bandit -r src -q` — verified pass (exit 0)
+- Full check (must pass before "done"): `.venv/bin/ruff check src tests && .venv/bin/bandit -r src -q && .venv/bin/python -m pytest -q tests` (§8.3 order) — 235 passed / 9 Phase-7 stub failures
+- Evals:          `.venv/bin/python -u evals/eval_retrieval.py` (needs :8081) → `evals/retrieval_results.json`; `evals/eval_extraction.py` (needs :8080)
 
 Host tools (verified 2026-11-27): uv 0.10.9, Python 3.13.12 in `.venv` (host python3.12 available),
 `llama-server` on PATH (owner-managed build in ~/Applications/projects/llama.cpp), docker 29.10.1,
@@ -40,12 +42,12 @@ no `nvidia-smi` (chat runs full-CPU, D14).
 - `ReferralRelay_SPEC.md` — spec v1.4, source of truth (spec's own layout calls it `SPEC.md`)
 - `docs/` — kit facts (this set) + future `deploy.md`
 - `models/` — local GGUF weights; git-ignored; owner-provided; never modified
-- `src/referralrelay/` — `__init__.py`, `schemas.py` (exists); `[ ]` ingest, redact, extract, validate, kb, letter, qa, publish, audit, pipeline, llm, api, mcp_server, prompts/
+- `src/referralrelay/` — `__init__.py`, `schemas.py`, `llm.py`, `ingest.py`, `redact.py`, `audit.py`, `extract.py`, `validate.py`, `kb.py`, `qa.py` (Phase-7 stubs), `prompts/`; `[ ]` letter, publish, pipeline, api, mcp_server
 - `[ ]` `ui/app.py` — Streamlit review page (calls REST only, never the DB)
 - `config/config.yaml` — single config: URLs, ports, sampling, paths (chat = :8080 per D14)
-- `data/` — `generators/` (8 modules, committed), `generated/` (committed, seed 42, byte-identical), `kb/`, `[ ]` chroma/ (git-ignored), `[ ]` published/ (git-ignored)
-- `[ ]` `tests/` — pytest, unit + integration (Phase 3)
-- `[ ]` `evals/` — harness → report.json (measured values, including misses)
+- `data/` — `generators/` (8 modules, committed), `generated/` (committed, seed 42, byte-identical), `kb/`, `chroma/` (built in Phase 6, git-ignored), `[ ]` published/ (git-ignored)
+- `tests/` — pytest, unit + integration; conftest loaders for all fixtures
+- `evals/` — `eval_extraction.py` → `extraction_results.json`; `eval_retrieval.py` → `retrieval_results.json` (measured values, including misses)
 - `launch/` — owner-provided llama-server launch scripts (:8080 chat, :8081 embedding)
 - `[ ]` `.github/workflows/ci.yml` — CI exists only in spec/plan, not yet created
 - `.pi/` — agent kit (prompts, skills)

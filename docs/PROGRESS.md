@@ -103,3 +103,12 @@
 - **Full check: `ruff check src tests` clean, `bandit -r src -q` clean, `pytest -q tests` → 227 passed, 9 failed — all 9 are the Phase-7 test_qa stubs (by design).**
 - State: **Phase 5 complete.**
 - Next: Phase 6 — FR-5 retrieval (ChromaDB + EmbeddingGemma), Recall@5 on 20 gold queries.
+
+## 2026-11-27 — Phase 6 complete (FR-5 retrieval)
+- **Retrieval eval (20 gold queries): Recall@5 = 1.000 (target ≥ 0.85 — beat).** 19/20 at rank 1; one rank-2 ("functional mobility level required in SNF referral" — IRF policy legitimately shares the mobility wording). Per-query detail in `evals/retrieval_results.json` (NFR-5).
+- `src/referralrelay/kb.py`: front-matter + `## section` chunking (16 chunks, matches section_index.json), 768-dim embeddings via the existing sync `openai` client on :8081 (no new deps), ChromaDB `PersistentClient(data/chroma, git-ignored)` with cosine space, delete-and-recreate index, `search_policy(query, top_k=5)` (FR-9.2) returning `RetrievedChunk` with `score = 1 - cosine distance`, `build_query(record)` (FR-5.5: diagnoses + functional mobility + requested setting, one compact line), citation key `kb:{doc_id}#{section}` as `RetrievedChunk.citation_key` property (FR-5.6).
+- New tests: `tests/test_kb.py` (8: chunk parsing/front matter/citation keys, top_k + descending scores + nearest-neighbor with a monkeypatched deterministic embedder, server-free; one skipif integration test on the real server).
+- Full check: `ruff check src tests` clean, `bandit -r src -q` clean, `pytest -q tests` → 235 passed, 9 failed — all 9 are the Phase-7 test_qa stubs (by design).
+- Commits: `3624773` (kb module + tests), `cc9e2da` (eval + results).
+- State: **Phase 6 complete.**
+- Next: Phase 7 — FR-6 drafter agent (draft PA letter from record + retrieved chunks, claims with sources) until test_qa's 9 QA stub failures resolve, plus the QA gate itself.
