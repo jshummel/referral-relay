@@ -11,3 +11,9 @@
 - State: Pre-implementation — Phase 1 of 9 (spec §9). Git repo has no commits. Models in place: chat gemma-4-E4B QAT + MTP draft (models/llm/), EmbeddingGemma-2-UD (models/embedding/); E2B variant + projectors present but unused in v1.0.
 - Next: Phase 1 Foundation — pyproject + `uv sync`, `config/config.yaml`, `schemas.py`, `launch/` scripts; verify chat :1234 and embedding :8081 respond (spec §8.4 checks 1–2).
 - Open questions: `nvidia-smi` missing though launch uses `--n-gpu-layers 999` (GPU visible to llama.cpp?); spec layout says `SPEC.md` but file is `ReferralRelay_SPEC.md`; README.md + AGENT_LOG.md not yet created (Phase 1/9 deliverables).
+
+## 2026-11-27 (Phase 1, part 1)
+- Done: `pyproject.toml` (deps per spec §7.1: pydantic-ai, chromadb, pymupdf, fpdf2, fhir.resources, fastapi, uvicorn, mcp, streamlit, httpx, pyyaml; dev: pytest, ruff, bandit) + `uv sync` OK → `.venv/`, `uv.lock` pinned. Scaffolded `src/referralrelay/__init__.py`.
+- State: Initial commits `7603691` (spec + kit) and `c931f79` (scaffold + deps) pushed to origin/main (github.com/jshummel/referral-relay).
+- Next: `config/config.yaml` (spec §7.3 values), `src/referralrelay/schemas.py`, `launch/` scripts (spec Appendix E — spec says owner-provided; confirm with owner), then start both servers and pass §8.4 checks 1–2.
+- Open questions: nvidia-smi missing vs `--n-gpu-layers 999` — first launch will reveal; launch/ ownership (spec: owner-provided, but dir absent).
