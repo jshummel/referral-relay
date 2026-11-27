@@ -71,8 +71,46 @@ class IntakeRecord(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# FR-1: IngestedDoc
+# ---------------------------------------------------------------------------
+
+class IngestRoute(StrEnum):
+    PROCESS = "process"
+    IMAGE_ONLY_UNSUPPORTED = "image_only_unsupported"
+
+
+class PageText(BaseModel):
+    """One page of extracted text (FR-1.2)."""
+
+    page: int = Field(ge=1)
+    text: str
+    image_only: bool = False
+
+
+class IngestedDoc(BaseModel):
+    """Output of ingestion (FR-1). text is the full pre-redaction source text."""
+
+    doc_id: str
+    source_type: str  # "pdf" | "fhir"
+    sha256: str
+    pages: list[PageText] = Field(default_factory=list)
+    text: str
+    route: IngestRoute = IngestRoute.PROCESS
+
+
+# ---------------------------------------------------------------------------
 # FR-2: RedactedDoc
 # ---------------------------------------------------------------------------
+
+class RedactionSpan(BaseModel):
+    """One detected PHI span with its replacement token and rule (FR-2.4)."""
+
+    start: int = Field(ge=0)
+    end: int = Field(ge=1)
+    phi_type: str
+    token: str
+    rule_id: str
+
 
 class RedactedDoc(BaseModel):
     """Output of PHI redaction (FR-2). Only redacted_text may reach a model."""
@@ -81,6 +119,7 @@ class RedactedDoc(BaseModel):
     redacted_text: str
     redaction_count: int = Field(ge=0)
     blocked: bool = False
+    spans: list[RedactionSpan] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
