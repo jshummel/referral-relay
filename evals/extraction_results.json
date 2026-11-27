@@ -1,0 +1,575 @@
+{
+  "SYNTHETIC": true,
+  "eval": "extraction",
+  "phase": 5,
+  "model": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+  "prompt_version": "extract_v5",
+  "n_referrals": 20,
+  "complete": true,
+  "field_level_accuracy": 0.9813953488372092,
+  "icd10_exact_match": 1.0,
+  "targets": {
+    "field_level_accuracy": 0.85,
+    "icd10_exact_match": 0.9
+  },
+  "latency_ms": {
+    "mean": 57199.60764710031,
+    "median": 53036.10918350023,
+    "max": 90075.88621300238
+  },
+  "tokens": {
+    "input_total": 46600,
+    "output_total": 22657
+  },
+  "per_referral": [
+    {
+      "referral_id": "ref_001",
+      "field_comparisons": 24,
+      "field_matches": 24,
+      "field_accuracy": 1.0,
+      "icd10_codes_gold": [
+        "I10"
+      ],
+      "icd10_codes_extracted": [
+        "I10"
+      ],
+      "icd10_exact_match": true,
+      "misses": [],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 68811.34510899938,
+      "requests": 1,
+      "input_tokens": 2327,
+      "output_tokens": 1308
+    },
+    {
+      "referral_id": "ref_002",
+      "field_comparisons": 20,
+      "field_matches": 19,
+      "field_accuracy": 0.95,
+      "icd10_codes_gold": [
+        "I10"
+      ],
+      "icd10_codes_extracted": [
+        "I10"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.referring_provider",
+          "extracted": "None",
+          "gold": "Dr. June Ostrander, Lakeside Geriatrics"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.referring_provider"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 54448.23984699906,
+      "requests": 1,
+      "input_tokens": 2319,
+      "output_tokens": 1174
+    },
+    {
+      "referral_id": "ref_003",
+      "field_comparisons": 26,
+      "field_matches": 25,
+      "field_accuracy": 0.9615384615384616,
+      "icd10_codes_gold": [
+        "E66.9",
+        "J44.1"
+      ],
+      "icd10_codes_extracted": [
+        "E66.9",
+        "J44.1"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.urgency",
+          "extracted": "None",
+          "gold": "urgent"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.urgency"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 66201.18888700017,
+      "requests": 1,
+      "input_tokens": 2337,
+      "output_tokens": 1202
+    },
+    {
+      "referral_id": "ref_004",
+      "field_comparisons": 26,
+      "field_matches": 26,
+      "field_accuracy": 1.0,
+      "icd10_codes_gold": [
+        "E66.9",
+        "M17.11"
+      ],
+      "icd10_codes_extracted": [
+        "E66.9",
+        "M17.11"
+      ],
+      "icd10_exact_match": true,
+      "misses": [],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 76493.84552500123,
+      "requests": 1,
+      "input_tokens": 2336,
+      "output_tokens": 1517
+    },
+    {
+      "referral_id": "ref_005",
+      "field_comparisons": 20,
+      "field_matches": 20,
+      "field_accuracy": 1.0,
+      "icd10_codes_gold": [
+        "E11.9"
+      ],
+      "icd10_codes_extracted": [
+        "E11.9"
+      ],
+      "icd10_exact_match": true,
+      "misses": [],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 44167.489433999435,
+      "requests": 1,
+      "input_tokens": 2317,
+      "output_tokens": 907
+    },
+    {
+      "referral_id": "ref_006",
+      "field_comparisons": 28,
+      "field_matches": 28,
+      "field_accuracy": 1.0,
+      "icd10_codes_gold": [
+        "E66.9",
+        "I10",
+        "M54.5"
+      ],
+      "icd10_codes_extracted": [
+        "E66.9",
+        "I10",
+        "M54.5"
+      ],
+      "icd10_exact_match": true,
+      "misses": [],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 65352.94209099811,
+      "requests": 1,
+      "input_tokens": 2354,
+      "output_tokens": 1325
+    },
+    {
+      "referral_id": "ref_007",
+      "field_comparisons": 20,
+      "field_matches": 19,
+      "field_accuracy": 0.95,
+      "icd10_codes_gold": [
+        "J44.1",
+        "M17.11",
+        "M54.5"
+      ],
+      "icd10_codes_extracted": [
+        "J44.1",
+        "M17.11",
+        "M54.5"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.payer",
+          "extracted": "None",
+          "gold": "Cedar Point Health"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.payer"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 51623.9785200014,
+      "requests": 1,
+      "input_tokens": 2340,
+      "output_tokens": 1138
+    },
+    {
+      "referral_id": "ref_008",
+      "field_comparisons": 20,
+      "field_matches": 20,
+      "field_accuracy": 1.0,
+      "icd10_codes_gold": [
+        "E11.9"
+      ],
+      "icd10_codes_extracted": [
+        "E11.9"
+      ],
+      "icd10_exact_match": true,
+      "misses": [],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 54878.59629000013,
+      "requests": 1,
+      "input_tokens": 2326,
+      "output_tokens": 1095
+    },
+    {
+      "referral_id": "ref_009",
+      "field_comparisons": 28,
+      "field_matches": 28,
+      "field_accuracy": 1.0,
+      "icd10_codes_gold": [
+        "E66.9",
+        "J44.1",
+        "Z96.82"
+      ],
+      "icd10_codes_extracted": [
+        "E66.9",
+        "J44.1",
+        "Z96.82"
+      ],
+      "icd10_exact_match": true,
+      "misses": [],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 90075.88621300238,
+      "requests": 1,
+      "input_tokens": 2356,
+      "output_tokens": 1668
+    },
+    {
+      "referral_id": "ref_010",
+      "field_comparisons": 16,
+      "field_matches": 16,
+      "field_accuracy": 1.0,
+      "icd10_codes_gold": [
+        "E66.9"
+      ],
+      "icd10_codes_extracted": [
+        "E66.9"
+      ],
+      "icd10_exact_match": true,
+      "misses": [],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 39613.0804630011,
+      "requests": 1,
+      "input_tokens": 2307,
+      "output_tokens": 814
+    },
+    {
+      "referral_id": "ref_011",
+      "field_comparisons": 26,
+      "field_matches": 26,
+      "field_accuracy": 1.0,
+      "icd10_codes_gold": [
+        "E11.9",
+        "I50.9"
+      ],
+      "icd10_codes_extracted": [
+        "E11.9",
+        "I50.9"
+      ],
+      "icd10_exact_match": true,
+      "misses": [],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 49896.00876500117,
+      "requests": 1,
+      "input_tokens": 2344,
+      "output_tokens": 1002
+    },
+    {
+      "referral_id": "ref_012",
+      "field_comparisons": 20,
+      "field_matches": 19,
+      "field_accuracy": 0.95,
+      "icd10_codes_gold": [
+        "M54.5"
+      ],
+      "icd10_codes_extracted": [
+        "M54.5"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "clinical.allergies",
+          "extracted": "{''}",
+          "gold": "set()"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 50189.70301599984,
+      "requests": 1,
+      "input_tokens": 2319,
+      "output_tokens": 1075
+    },
+    {
+      "referral_id": "ref_013",
+      "field_comparisons": 16,
+      "field_matches": 16,
+      "field_accuracy": 1.0,
+      "icd10_codes_gold": [
+        "I10"
+      ],
+      "icd10_codes_extracted": [
+        "I10"
+      ],
+      "icd10_exact_match": true,
+      "misses": [],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 42344.55425399938,
+      "requests": 1,
+      "input_tokens": 2316,
+      "output_tokens": 882
+    },
+    {
+      "referral_id": "ref_014",
+      "field_comparisons": 20,
+      "field_matches": 19,
+      "field_accuracy": 0.95,
+      "icd10_codes_gold": [
+        "E11.9"
+      ],
+      "icd10_codes_extracted": [
+        "E11.9"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.referring_provider",
+          "extracted": "None",
+          "gold": "Dr. Ada Patten, Meadowbrook Family Medicine"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.referring_provider"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 49046.54259900053,
+      "requests": 1,
+      "input_tokens": 2321,
+      "output_tokens": 891
+    },
+    {
+      "referral_id": "ref_015",
+      "field_comparisons": 20,
+      "field_matches": 19,
+      "field_accuracy": 0.95,
+      "icd10_codes_gold": [
+        "E66.9",
+        "I10",
+        "M17.11"
+      ],
+      "icd10_codes_extracted": [
+        "E66.9",
+        "I10",
+        "M17.11"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.payer",
+          "extracted": "None",
+          "gold": "Stonebridge Select"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.payer"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 67124.35765000191,
+      "requests": 1,
+      "input_tokens": 2336,
+      "output_tokens": 1120
+    },
+    {
+      "referral_id": "ref_016",
+      "field_comparisons": 24,
+      "field_matches": 24,
+      "field_accuracy": 1.0,
+      "icd10_codes_gold": [
+        "I10",
+        "I50.9",
+        "J44.1"
+      ],
+      "icd10_codes_extracted": [
+        "I10",
+        "I50.9",
+        "J44.1"
+      ],
+      "icd10_exact_match": true,
+      "misses": [],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 70382.98600900089,
+      "requests": 1,
+      "input_tokens": 2344,
+      "output_tokens": 1429
+    },
+    {
+      "referral_id": "ref_017",
+      "field_comparisons": 18,
+      "field_matches": 18,
+      "field_accuracy": 1.0,
+      "icd10_codes_gold": [
+        "I50.9",
+        "M17.11"
+      ],
+      "icd10_codes_extracted": [
+        "I50.9",
+        "M17.11"
+      ],
+      "icd10_exact_match": true,
+      "misses": [],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 51337.257587998465,
+      "requests": 1,
+      "input_tokens": 2326,
+      "output_tokens": 1010
+    },
+    {
+      "referral_id": "ref_018",
+      "field_comparisons": 20,
+      "field_matches": 19,
+      "field_accuracy": 0.95,
+      "icd10_codes_gold": [
+        "E11.9",
+        "J44.1",
+        "M54.5"
+      ],
+      "icd10_codes_extracted": [
+        "E11.9",
+        "J44.1",
+        "M54.5"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.payer",
+          "extracted": "None",
+          "gold": "Stonebridge Select"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.payer"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 61266.54071699886,
+      "requests": 1,
+      "input_tokens": 2337,
+      "output_tokens": 1139
+    },
+    {
+      "referral_id": "ref_019",
+      "field_comparisons": 18,
+      "field_matches": 17,
+      "field_accuracy": 0.9444444444444444,
+      "icd10_codes_gold": [
+        "J44.1",
+        "M54.5"
+      ],
+      "icd10_codes_extracted": [
+        "J44.1",
+        "M54.5"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.urgency",
+          "extracted": "None",
+          "gold": "routine"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.urgency"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 42032.33825800271,
+      "requests": 1,
+      "input_tokens": 2317,
+      "output_tokens": 920
+    },
+    {
+      "referral_id": "ref_020",
+      "field_comparisons": 20,
+      "field_matches": 20,
+      "field_accuracy": 1.0,
+      "icd10_codes_gold": [
+        "I50.9"
+      ],
+      "icd10_codes_extracted": [
+        "I50.9"
+      ],
+      "icd10_exact_match": true,
+      "misses": [],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 48705.271707000065,
+      "requests": 1,
+      "input_tokens": 2321,
+      "output_tokens": 1041
+    }
+  ]
+}
