@@ -71,6 +71,19 @@ class IntakeRecord(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# FR-2: RedactedDoc
+# ---------------------------------------------------------------------------
+
+class RedactedDoc(BaseModel):
+    """Output of PHI redaction (FR-2). Only redacted_text may reach a model."""
+
+    doc_id: str
+    redacted_text: str
+    redaction_count: int = Field(ge=0)
+    blocked: bool = False
+
+
+# ---------------------------------------------------------------------------
 # FR-4: ValidatedRecord
 # ---------------------------------------------------------------------------
 
