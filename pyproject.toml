@@ -17,7 +17,7 @@ dependencies = [
     # interfaces
     "fastapi>=0.115",
     "uvicorn>=0.30",
-    "mcp>=1.0",
+    "mcp>=1.17,<2",  # FastMCP is the spec-named class (FR-9.1); renamed to MCPServer in 2.x (D28)
     "streamlit>=1.37",
     "httpx>=0.27",
     "pyyaml>=6.0",
