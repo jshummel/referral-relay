@@ -119,11 +119,12 @@ def draft_letter(
     agent: Agent | None = None,
     conn: sqlite3.Connection | None = None,
     run_id: str | None = None,
+    redacted_text: str | None = None,
 ) -> DraftResult:
     """Draft, gate, revise once, re-gate (FR-6.5/FR-6.6).
 
-    `source_text` (pre-redaction) is used only by the deterministic QA gate;
-    only the record and chunks reach the model.
+    `source_text` (pre-redaction) and `redacted_text` are used only by the
+    deterministic QA gate; only the record and chunks reach the model.
     """
     cfg = load_config()["llm"]
     agent = agent or build_drafter_agent()
@@ -155,7 +156,7 @@ def draft_letter(
         letter.prompt_version = prompt_version
         attempts.append(letter)
 
-        report = run_qa(letter, record, source_text)
+        report = run_qa(letter, record, source_text, redacted_text=redacted_text)
         if conn is not None and run_id is not None:
             audit.log_event(
                 conn, run_id, "draft",

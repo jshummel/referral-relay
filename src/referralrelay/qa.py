@@ -98,19 +98,28 @@ def _qa2_failures(
     letter: DraftLetter,
     source_text: str,
     provenance: dict[str, ProvenanceField],
+    redacted_text: str | None = None,
 ) -> list[QAFailure]:
+    """Spans/quotes must be verbatim in the source text OR the redacted text:
+    the model only ever sees the redacted text, so citations of redacted
+    fields legitimately reference typed tokens (D21/D25) that do not exist
+    in the pre-redaction source."""
     failures = []
-    normalized_source = _normalize_whitespace(source_text)
+    haystacks_ = [_normalize_whitespace(source_text)]
+    if redacted_text is not None:
+        haystacks_.append(_normalize_whitespace(redacted_text))
     for path, entry in provenance.items():
         if not entry.source_span:
             continue
-        if _normalize_whitespace(entry.source_span) not in normalized_source:
+        span = _normalize_whitespace(entry.source_span)
+        if not any(span in h for h in haystacks_):
             failures.append(
                 QAFailure(check="QA-2", target=path, reason=f"provenance span not in source text: {entry.source_span!r}")
             )
     for i, claim in enumerate(letter.claims):
         for quote in _QUOTE_RE.findall(claim.text):
-            if _normalize_whitespace(quote) not in normalized_source:
+            q = _normalize_whitespace(quote)
+            if not any(q in h for h in haystacks_):
                 failures.append(
                     QAFailure(check="QA-2", target=f"claim[{i}]", reason=f"evidence quote not verbatim in source text: {quote!r}")
                 )
@@ -149,6 +158,7 @@ def run_qa(
     record: IntakeRecord,
     source_text: str,
     provenance: dict[str, ProvenanceField] | None = None,
+    redacted_text: str | None = None,
 ) -> QAReport:
     """Run the deterministic QA gate (QA-1 trace, QA-2 verbatim, QA-3 sections).
 
@@ -159,11 +169,14 @@ def run_qa(
             provenance spans verbatim against it (whitespace-normalized).
         provenance: provenance under test; defaults to record.provenance.
             Planted-letter fixtures carry their own, tampered provenance.
+        redacted_text: redacted source text; when given, QA-2 also accepts
+            spans/quotes verbatim in it (citations of redacted fields are
+            typed tokens that never appear in the pre-redaction text).
     """
     provenance = provenance if provenance is not None else record.provenance
     failures = (
         _qa1_failures(letter, record)
-        + _qa2_failures(letter, source_text, provenance)
+        + _qa2_failures(letter, source_text, provenance, redacted_text=redacted_text)
         + _qa3_failures(letter)
     )
     return QAReport(status="qa_failed" if failures else "pass", failures=failures)

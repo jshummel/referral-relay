@@ -228,3 +228,32 @@ def test_required_sections_constant():
         "Closing",
     )
     assert all(h in CLEAN_BODY for h in SECTION_HEADINGS.values())
+
+
+def test_qa2_accepts_redaction_token_span():
+    """The model only ever sees redacted text, so the provenance span of a
+    redacted field cites the token, which exists only in the redacted source
+    (D21/D25). QA-2 must accept spans verbatim in the redacted text."""
+    prov = {
+        **CLEAN_PROVENANCE,
+        "patient.name": ProvenanceField(
+            value="[PATIENT_NAME]", confidence=0.9, source_span="[PATIENT_NAME]", page=1
+        ),
+    }
+    redacted = "Patient: [PATIENT_NAME]\nChief complaint: progressive difficulty walking after fall"
+    report = run_qa(make_clean_letter(CLEAN_BODY), INTAKE, SOURCE_TEXT,
+                    provenance=prov, redacted_text=redacted)
+    assert report.status == "pass", report.failures
+
+
+def test_qa2_still_rejects_fabricated_span():
+    prov = {
+        "patient.name": ProvenanceField(
+            value="[PATIENT_NAME]", confidence=0.9, source_span="[TOTALLY_FABRICATED]", page=1
+        )
+    }
+    redacted = "Patient: [PATIENT_NAME]"
+    report = run_qa(make_clean_letter(CLEAN_BODY), INTAKE, SOURCE_TEXT,
+                    provenance=prov, redacted_text=redacted)
+    assert report.status == "qa_failed"
+    assert any(f.check == "QA-2" for f in report.failures)
