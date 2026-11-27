@@ -6,7 +6,7 @@ llm:
   top_p: 0.95
   top_k: 64
   max_tokens: 2048
-  timeout_seconds: 120
+  timeout_seconds: 600        # spec says 120; CPU-only under concurrent load (D26)
 
 embeddings:
   base_url: "http://127.0.0.1:8081/v1"

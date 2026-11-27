@@ -18,3 +18,6 @@
 - ChromaDB `query()` returns cosine *distance* (0 = identical), not similarity — invert with `score = 1 - distance` before comparing against similarity thresholds.
 - Bandit B110 flags broad `except Exception`; chromadb raises `chromadb.errors.NotFoundError` on `delete_collection` of a missing collection — catch that specific type.
 - `ruff`/`bandit` live in `.venv/bin/`, not on PATH; the kit's command list still says bare `ruff`/`bandit`.
+- Commits stayed local for a whole phase before the owner asked — push after each phase closeout (git push; repo is a normal force-push-free main).
+- The 4B drafter invents plausible values for fields whose only record content is a redaction token (e.g. name "Iris Doe" for `[PATIENT_NAME]`); deterministic QA (source resolution + verbatim) cannot catch value-level hallucinations — the deferred F-5 check exists precisely for this.
+- Real-model integration tests on this box cost 2–6 min each under load (Qwen 27B co-tenant); keep them skipif-gated and deselectable for the routine full check, but still run them once per phase for honest reporting.

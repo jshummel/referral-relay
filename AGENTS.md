@@ -15,18 +15,18 @@ deterministic QA gate, local llama-server inference (gemma-4-E4B chat :1234, Emb
 UI, FHIR R4 export. Single user: the project owner. `ReferralRelay_SPEC.md` (v1.4, approved)
 is the source of truth and overrides this file on conflict.
 
-**State: Phases 1–6 of 9 done (spec §9).** Foundation, seed-42 synthetic datasets,
-ingest/redact/audit, extractor (field accuracy 0.981), validators V-1..V-6, and FR-5 dense
-retrieval (Recall@5 1.000) all complete; 235 tests pass, only the 9 Phase-7 test_qa stubs
-fail by design. Next: Phase 7 (FR-6 drafter agent + QA gate). 10GB of local model weights in
-`models/` (git-ignored).
+**State: Phases 1–7 of 9 done (spec §9).** Foundation, datasets, ingest/redact/audit,
+extractor (accuracy 0.981), validators V-1..V-6, retrieval (Recall@5 1.000), QA gate
+(QA-1..3), and the FR-6 drafter with one revision round are complete; 249 tests pass.
+Next: Phase 8 (FR-8 REST, FR-9 MCP, FR-10 Streamlit review UI). 10GB of local model
+weights in `models/` (git-ignored).
 
-## Commands (status as of 2026-11-27, Phase 6)
+## Commands (status as of 2026-11-27, Phase 7)
 - Install:        `uv sync` (creates `.venv/`) — verified (clean audit, 165 pkgs)
 - Model servers:  `launch/chat.sh` (:8080, D14 — not spec's 1234) + `launch/embedding.sh` (:8081), owner scripts — not run by agent; verify with `curl localhost:8080/v1/models` and `:8081`
 - Regenerate data: `.venv/bin/python data/generators/generate_all.py` — verified byte-identical (seed 42, NFR-2)
 - Run/dev:        FastAPI (`src/referralrelay/api.py`) + `ui/app.py` (Streamlit) — not yet written
-- Test all:       `.venv/bin/python -m pytest -q tests` — 235 passed, 9 failed (Phase-7 qa stubs, by design)
+- Test all:       `.venv/bin/python -m pytest -q tests` — 249 passed (2 real-model integration tests cost ~2–6 min each under load; deselect for quick runs)
 - Test one:       `.venv/bin/python -m pytest tests/<file>::<test>`
 - Lint:           `.venv/bin/ruff check src tests` — verified pass
 - Typecheck:      none in spec (ruff only)
@@ -42,7 +42,7 @@ no `nvidia-smi` (chat runs full-CPU, D14).
 - `ReferralRelay_SPEC.md` — spec v1.4, source of truth (spec's own layout calls it `SPEC.md`)
 - `docs/` — kit facts (this set) + future `deploy.md`
 - `models/` — local GGUF weights; git-ignored; owner-provided; never modified
-- `src/referralrelay/` — `__init__.py`, `schemas.py`, `llm.py`, `ingest.py`, `redact.py`, `audit.py`, `extract.py`, `validate.py`, `kb.py`, `qa.py` (Phase-7 stubs), `prompts/`; `[ ]` letter, publish, pipeline, api, mcp_server
+- `src/referralrelay/` — `__init__.py`, `schemas.py`, `llm.py`, `ingest.py`, `redact.py`, `audit.py`, `extract.py`, `validate.py`, `kb.py`, `qa.py`, `letter.py`, `prompts/` (extract_v5, draft_v1); `[ ]` publish, pipeline, api, mcp_server
 - `[ ]` `ui/app.py` — Streamlit review page (calls REST only, never the DB)
 - `config/config.yaml` — single config: URLs, ports, sampling, paths (chat = :8080 per D14)
 - `data/` — `generators/` (8 modules, committed), `generated/` (committed, seed 42, byte-identical), `kb/`, `chroma/` (built in Phase 6, git-ignored), `[ ]` published/ (git-ignored)

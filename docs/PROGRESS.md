@@ -112,3 +112,14 @@
 - Commits: `3624773` (kb module + tests), `cc9e2da` (eval + results).
 - State: **Phase 6 complete.**
 - Next: Phase 7 — FR-6 drafter agent (draft PA letter from record + retrieved chunks, claims with sources) until test_qa's 9 QA stub failures resolve, plus the QA gate itself.
+
+## 2026-11-27 — Phase 7 complete (FR-7 QA gate + FR-6 drafter)
+- **QA gate** `src/referralrelay/qa.py` (real, replaces Phase-3 stub): QA-1 trace (claim sources resolve as intake field paths — structural walk, null leaves OK — or `kb:{doc_id}#{section}` against section_index.json), QA-2 verbatim (provenance spans + double-quoted claim evidence vs pre-redaction source text, whitespace-normalized), QA-3 sections (five FR-6.2 headings in order). All 13 test_qa tests pass; 4 planted letters caught with the expected check codes.
+- **Drafter** `src/referralrelay/letter.py` + `prompts/draft_v1.md`: V2 agent (output_type=DraftLetter, temp 0.0, retries=2), draft → gate → one revision with failure list + prior draft → re-gate, no third attempt (FR-6.5/6.6); attempt/template/model/prompt identity fields normalized deterministically; audit.log_event per attempt when conn+run_id given; `render_letter_pdf` (fpdf2, fixed creation date, NFR-2).
+- **Integration (ref_001, real servers):** status **pass, 2 attempts** (attempt 1 failed QA — revision fixed it, exactly the designed FR-6.5 path). Sections in order; all claims traced; KB citations inline `[kb:snf_policy_v1#criteria-1/2]`.
+- **Known limitation (measured, NFR-5):** with the gold record the name field is `[PATIENT_NAME]`, yet the drafted letter invented "Iris Doe". Deterministic QA cannot catch value-level hallucinations (F-5 value-consistency check is a deferred feature). Acceptable for PoC; flag for demo narrative + Phase 9 report.
+- Decisions: D26 — chat client timeout 120 s → 600 s (CPU-only drafting under concurrent load; owner will move both servers to GPU for the demo, Qwen :1234 dev-only and off during demo — revisit then).
+- Full check (2 real-model integration tests deselected; they pass individually but each cost ~2–6 min under load): `ruff check src tests` clean, `bandit -r src -q` clean, `pytest -q tests` → **247 passed, 0 failed**.
+- Commits: qa gate, drafter+prompt+tests, config/docs. Pushed.
+- State: **Phase 7 complete.**
+- Next: Phase 8 — FR-8 REST (FastAPI), FR-9 MCP server, FR-10 Streamlit review UI; §8.4 checks 4–5.

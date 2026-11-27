@@ -146,3 +146,25 @@
 - Consequences: the missing-information contract no longer depends on model
   compliance; the validator's V-6 remains the backstop for any downstream
   mutation. The model's self-report is still trusted when present.
+
+## D26 — Chat client timeout raised 120s → 600s for CPU-only drafting (2026-11-27, agent)
+- Problem: spec §7.3 sets `llm.timeout_seconds: 120`. On this host the chat
+  server runs full-CPU (D14) alongside the owner's 27B server; measured
+  ~3.7 tok/s at load 4.3. A full letter draft (~800-1000 output tokens)
+  exceeds 120 s, so the draft request and its 2 output-validation retries
+  all timed out (ModelTimeoutError).
+- Decision (agent, Phase 7 step 5): config `llm.timeout_seconds: 600`.
+  Operational parameter only; no behavior change. Owner may revert once
+  load drops or GPU is available.
+
+## D27 — Demo will use a larger chat model, not gemma-4-E4B (2026-11-27, owner)
+- Owner: for the demo, chat + embedding servers move to GPU and the chat model
+  will be a much larger (higher-intelligence) model than gemma-4-E4B — the
+  dev-time Qwen-27B on :1234 is the likely candidate.
+- Consequences: `config/config.yaml` `llm.base_url`/`llm.model` are the only
+  swap points (no code change); the 600 s CPU timeout (D26) is not needed on
+  GPU; 4B-specific accommodations (D23 provenance repair validator, noisy
+  sampling guards, the Iris-Doe name-hallucination observation in PROGRESS)
+  become less load-bearing but stay as-is — harmless backstops, and re-running
+  the evals (extraction accuracy, draft pass-attempt counts) after the swap
+  is the honest way to re-measure.

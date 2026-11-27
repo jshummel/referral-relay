@@ -1,67 +1,78 @@
-# Plan: Phase 6 — FR-5 KB dense retrieval + Recall@5 evaluation
+# Plan: Phase 7 — FR-7 QA gate + FR-6 drafter with one revision round
 
-Goal: Implement FR-5 (section chunking, 768-dim cosine embedding, ChromaDB index,
-`search_policy`, FR-5.5 record→query, FR-5.6 citation keys) and measure Recall@5
-on the 20 gold queries (spec §8.5 target ≥ 0.85, honest reporting per NFR-5).
+Goal: Replace the `qa.py` stub with the deterministic QA gate (QA-1 trace,
+QA-2 verbatim, QA-3 sections) so the 9 failing test_qa tests pass, and
+implement the FR-6 drafter (Pydantic AI agent, claims with sources, inline
+citations, one revision round, PDF render) with an integration test against
+the local chat server.
 
-Out of scope: FR-6 drafter integration (Phase 7/8), hybrid BM25 (F-2 deferred),
-Matryoshka truncation (F-15 deferred), any generator changes.
+Out of scope: REST/MCP/UI (Phase 8), publish/FHIR (Phase 9), full evaluation
+report (Phase 9), the F-5 value-consistency check (deferred feature), and
+new generator data (injection handling is already tested in test_extract; the
+drafter never sees raw referral text, only the redacted record + chunks).
 
-Approach: One new module `src/referralrelay/kb.py` plus one eval script. Chunk by
-`## <section>` headings (matches the generator's document shape and
-`section_index.json`); front matter parsed into a per-doc dict and stored as
-chunk metadata. Embeddings via the OpenAI-compatible `openai` sync client
-already used for chat — rejected a bespoke `httpx` client since `openai` is
-already a dependency and `llm.py` sets the pattern. ChromaDB
-`PersistentClient(data/chroma)` (git-ignored) with cosine space; Chroma reports
-cosine *distance*, so `RetrievedChunk.score = 1 - distance`. Index rebuild is
-delete-and-recreate (KB is tiny: 16 chunks, rebuild is a few embedding calls).
-Alternatives rejected: BM25/hybrid (F-2 explicitly deferred), storing embeddings
-in a JSON file (spec requires ChromaDB, FR-5.4).
+Approach:
+- `qa.py` — three pure deterministic checks. QA-1: every claim has ≥1 source;
+  each source resolves either as an intake field path (structural walk on
+  `record.model_dump()` — "path exists in the structure", so legitimately
+  null fields don't fail) or as a KB citation key `kb:{doc_id}#{section}`
+  checked against `data/kb/section_index.json` (no Chroma needed). QA-2:
+  every `source_span` in provenance appears verbatim in `source_text` after
+  whitespace normalization, plus every double-quoted substring in a claim
+  text (the spec's "evidence quote in a claim"; fixtures carry no quotes,
+  so this clause is a no-op on seed-42 data but implemented per spec). QA-3:
+  the five `## Section` headings appear in FR-6.2 order.
+- `letter.py` — drafter agent mirroring `extract.py` (V2 Agent,
+  `output_type=DraftLetter`, temp 0.0, `retries={"output": 2}`, metrics via
+  `run_agent`). Inputs: validated record JSON, top-k chunks with citation
+  keys, template (the 5-section skeleton selected by `template_id` — the
+  spec only mandates section order, so no new template files; alternatives
+  rejected: template files per payer add maintenance without spec benefit).
+  `draft_letter()`: draft → `run_qa` → on failure one revision call with the
+  structured failure list + prior draft (FR-6.5) → `run_qa` again → status
+  `pass`/`qa_failed` (no third attempt, FR-6.6). Both attempts logged via
+  `audit.log_event`. `render_letter_pdf()` (FR-6.7, fpdf2, deterministic
+  creation date per NFR-2).
+- `tests/test_qa.py` unchanged (test-first, already committed). New
+  `tests/test_letter.py`: agent-config contract + prompt version
+  (server-free), PDF render (server-free, bytes contain section headings),
+  one end-to-end integration test (draft ref_001, real servers; skipif
+  down) asserting sections in order, claims traced, and QA gate pass or a
+  documented revision.
 
 Files to touch:
-- `src/referralrelay/kb.py` — new: front-matter/section parsing, `embed_texts`,
-  `build_index`, `search_policy` (FR-9.2), `build_query` (FR-5.5)
-- `tests/test_kb.py` — new: chunking + citation keys + top_k/ordering with
-  monkeypatched embeddings (server-free), one skipif integration test on real
-  server
-- `evals/eval_retrieval.py` — new: build index, run 20 gold queries, write
-  `evals/retrieval_results.json` (Recall@5, per-query hits/misses)
-- `docs/PROGRESS.md` / `docs/LESSONS.md` — closeout entries
+- `src/referralrelay/qa.py` — real QA-1..QA-3 (replaces stub)
+- `src/referralrelay/letter.py` — new drafter + revision + PDF
+- `src/referralrelay/prompts/draft_v1.md` — new prompt (version = filename, D24)
+- `src/referralrelay/llm.py` — add `"draft": "draft_v1"` to PROMPT_VERSIONS
+- `tests/test_letter.py` — new
+- `docs/PROGRESS.md`, `docs/LESSONS.md`, `AGENTS.md` — closeout
 
 Risks / unknowns:
-- EmbeddingGemma is trained for a single short input per call; query construction
-  (diagnoses + mobility + setting) should be a compact one-line string, not a
-  multi-paragraph prompt.
-- Chroma cosine distance vs similarity inversion must be verified in a test
-  (nearest chunk must score highest).
-- Recall@5 on 16 chunks / 4 docs could still miss if two docs share section
-  names (e.g. `criteria-1` appears in 3 docs) — expected_doc is the gold, so
-  doc-level recall is the metric.
+- 4B model may emit claims whose sources don't resolve or skip inline
+  citations → QA-1 fires; the revision round is designed exactly for this.
+  If attempt 2 still fails on clean data, log to AGENT_LOG and report
+  honestly (NFR-5) rather than loosening the gate.
+- `DraftLetter` model validation noise (D23-style) may need a repair
+  validator on claims if the model nests fields — watch the integration test.
+- CPU latency: ~57 s/extract; drafting ≈ similar, ×2 with revision.
+  Integration test budget accordingly.
 
 Steps:
-- [x] 1. Write `tests/test_kb.py` first: chunk parsing (16 chunks, front-matter
-      fields, `chunk_id == doc_id#section`), citation keys in results, top_k
-      respected + descending scores with a deterministic fake embedding.
-      (verify: `pytest tests/test_kb.py -q` — parsing fails on ImportError/missing
-      module, fake tests fail on missing functions)
-- [x] 2. Implement `kb.py` chunk parsing + `embed_texts` (openai sync client on
-      config embeddings base_url, verify 768-dim) until parsing tests pass.
-      (verify: `pytest tests/test_kb.py -q -k "not integration"`)
-- [x] 3. Implement `build_index` (PersistentClient, cosine space, delete+recreate)
-      and `search_policy(query, top_k=5)` returning `RetrievedChunk` with
-      `score = 1 - distance`; add skipif integration test (real index, server
-      health-checked). (verify: `pytest tests/test_kb.py -q` all pass; full check)
-- [x] 4. Implement `build_query(record)` (FR-5.5: diagnoses, functional_mobility,
-      requested_setting) + small test on a loaded fixture record.
-      (verify: `pytest tests/test_kb.py -q`)
-- [x] 5. Write `evals/eval_retrieval.py`, build the real index, run it.
-      (verify: `evals/retrieval_results.json` exists with recall@5 and per-query
-      results; report actual value vs 0.85 target)
-- [x] 6. Full check + closeout: commit, PROGRESS.md, LESSONS.md.
-      (verify: `ruff check src tests && bandit -r src -q && pytest -q tests`
-      clean, only the 9 Phase-7 qa stubs failing as before)
+- [x] 1. Implement `qa.py` QA-1..QA-3 until `pytest tests/test_qa.py -q` →
+      12 passed. (verify: `pytest tests/test_qa.py -q`)
+- [x] 2. Full check: no regressions elsewhere. (verify: full check command,
+      expect 243 passed / 0 failed)
+- [x] 3. Write `tests/test_letter.py` (config contract, PDF, integration) —
+      fails on missing module. (verify: ImportError/ModuleNotFound)
+- [x] 4. Implement `letter.py` + `draft_v1.md` + PROMPT_VERSIONS entry until
+      server-free tests pass. (verify: `pytest tests/test_letter.py -q -k "not integration"`)
+- [ ] 5. Run integration test (real servers, ref_001); iterate prompt if
+      attempt 1 fails QA; record outcomes honestly. (verify: integration test
+      passes or documented AGENT_LOG entry)
+- [ ] 6. Full check + closeout: commits, PROGRESS.md, LESSONS.md, AGENTS.md.
+      (verify: full check clean)
 
-Done when: `search_policy` returns top-5 `RetrievedChunk`s with citation keys on
-real embeddings; `evals/retrieval_results.json` reports measured Recall@5 with
-every miss listed; full check passes with no new failures.
+Done when: all 12 test_qa tests pass; `draft_letter` produces a
+`DraftLetter` with traced claims + citations on ref_001 (or a documented
+qa_failed); full check is green.
