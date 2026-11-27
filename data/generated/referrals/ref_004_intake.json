@@ -1,0 +1,53 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Estelle Bramble",
+    "dob": "1940-08-21",
+    "age": 86,
+    "sex": "female"
+  },
+  "clinical": {
+    "chief_complaint": "worsening shortness of breath with activity",
+    "diagnoses": [
+      {
+        "icd10": "M17.11",
+        "description": "Unilateral osteoarthritis, primary, right knee"
+      },
+      {
+        "icd10": "E66.9",
+        "description": "Obesity, unspecified"
+      }
+    ],
+    "functional_mobility": 3,
+    "medications": [
+      {
+        "name": "metformin",
+        "dose": 500,
+        "unit": "mg",
+        "frequency": "twice daily"
+      },
+      {
+        "name": "furosemide",
+        "dose": 40,
+        "unit": "mg",
+        "frequency": "once daily"
+      },
+      {
+        "name": "warfarin",
+        "dose": 5,
+        "unit": "mg",
+        "frequency": "once daily"
+      }
+    ],
+    "allergies": [
+      "penicillin"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Ida Wren, Cedar Hollow Clinic",
+    "urgency": "urgent",
+    "requested_setting": "Skilled nursing facility",
+    "payer": "Stonebridge Select",
+    "expected_admit_date": "2026-11-21"
+  }
+}

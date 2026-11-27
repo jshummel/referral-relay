@@ -1,0 +1,42 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Tessa Example",
+    "dob": "1940-10-21",
+    "age": 86,
+    "sex": "female"
+  },
+  "clinical": {
+    "chief_complaint": "progressive difficulty walking after fall",
+    "diagnoses": [
+      {
+        "icd10": "E66.9",
+        "description": "Obesity, unspecified"
+      },
+      {
+        "icd10": "E11.9",
+        "description": "Type 2 diabetes mellitus without complications"
+      }
+    ],
+    "functional_mobility": 4,
+    "medications": [
+      {
+        "name": "albuterol",
+        "dose": 2,
+        "unit": "oz",
+        "frequency": "as needed"
+      }
+    ],
+    "allergies": [
+      "sulfamethoxazole",
+      "codeine"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Leo Bramble, Riverton Internal Medicine",
+    "urgency": "urgent",
+    "requested_setting": "Inpatient rehabilitation",
+    "payer": "Blue Fern PPO",
+    "expected_admit_date": "2026-11-22"
+  }
+}

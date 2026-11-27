@@ -1,0 +1,51 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Cecil Bramble",
+    "dob": "1940-01-24",
+    "age": 86,
+    "sex": "female"
+  },
+  "clinical": {
+    "chief_complaint": "progressive difficulty walking after fall",
+    "diagnoses": [
+      {
+        "icd10": "E66.9",
+        "description": "Obesity, unspecified"
+      },
+      {
+        "icd10": "J44.1",
+        "description": "Chronic obstructive pulmonary disease, uncomplicated"
+      }
+    ],
+    "functional_mobility": 3,
+    "medications": [
+      {
+        "name": "warfarin",
+        "dose": 5,
+        "unit": "mg",
+        "frequency": "once daily"
+      },
+      {
+        "name": "furosemide",
+        "dose": 40,
+        "unit": "mg",
+        "frequency": "once daily"
+      },
+      {
+        "name": "metformin",
+        "dose": 500,
+        "unit": "mg",
+        "frequency": "twice daily"
+      }
+    ],
+    "allergies": []
+  },
+  "referral": {
+    "referring_provider": "Dr. Ada Patten, Meadowbrook Family Medicine",
+    "urgency": "urgent",
+    "requested_setting": "Skilled nursing facility",
+    "payer": "Blue Fern PPO",
+    "expected_admit_date": "2026-10-31"
+  }
+}

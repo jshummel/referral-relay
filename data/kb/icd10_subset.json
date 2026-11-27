@@ -1,0 +1,13 @@
+{
+  "SYNTHETIC": true,
+  "codes": {
+    "I10": "Essential (primary) hypertension",
+    "E11.9": "Type 2 diabetes mellitus without complications",
+    "M17.11": "Unilateral osteoarthritis, primary, right knee",
+    "J44.1": "Chronic obstructive pulmonary disease, uncomplicated",
+    "I50.9": "Heart failure, unspecified",
+    "Z96.82": "Presence of artificial ankle and foot joints",
+    "M54.5": "Low back pain",
+    "E66.9": "Obesity, unspecified"
+  }
+}

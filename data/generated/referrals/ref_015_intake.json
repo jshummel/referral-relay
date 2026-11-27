@@ -1,0 +1,45 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Earl Mott",
+    "dob": "1940-10-02",
+    "age": 86,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "declining ability to manage medications and meals at home",
+    "diagnoses": [
+      {
+        "icd10": "M17.11",
+        "description": "Unilateral osteoarthritis, primary, right knee"
+      },
+      {
+        "icd10": "I10",
+        "description": "Essential (primary) hypertension"
+      },
+      {
+        "icd10": "E66.9",
+        "description": "Obesity, unspecified"
+      }
+    ],
+    "functional_mobility": 3,
+    "medications": [
+      {
+        "name": "furosemide",
+        "dose": 40,
+        "unit": "mg",
+        "frequency": "once daily"
+      }
+    ],
+    "allergies": [
+      "none"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Leo Bramble, Riverton Internal Medicine",
+    "urgency": "urgent",
+    "requested_setting": "Inpatient rehabilitation",
+    "payer": "Stonebridge Select",
+    "expected_admit_date": "2026-11-28"
+  }
+}

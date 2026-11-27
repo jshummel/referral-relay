@@ -1,0 +1,47 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Gloria Farrow",
+    "dob": "1940-10-11",
+    "age": 86,
+    "sex": "female"
+  },
+  "clinical": {
+    "chief_complaint": "progressive difficulty walking after fall",
+    "diagnoses": [
+      {
+        "icd10": "Z96.82",
+        "description": "Presence of artificial ankle and foot joints"
+      },
+      {
+        "icd10": "I10",
+        "description": "Essential (primary) hypertension"
+      }
+    ],
+    "functional_mobility": 4,
+    "medications": [
+      {
+        "name": "furosemide",
+        "dose": 40,
+        "unit": "mg",
+        "frequency": "once daily"
+      },
+      {
+        "name": "acetaminophen",
+        "dose": 500,
+        "unit": "mg",
+        "frequency": "as needed"
+      }
+    ],
+    "allergies": [
+      "none"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Ada Patten, Meadowbrook Family Medicine",
+    "urgency": "semi-urgent",
+    "requested_setting": "Home health",
+    "payer": "Cedar Point Health",
+    "expected_admit_date": "2026-10-20"
+  }
+}

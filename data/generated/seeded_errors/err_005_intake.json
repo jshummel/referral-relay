@@ -1,0 +1,35 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Dorothy Hazelwood",
+    "dob": "1940-02-12",
+    "age": 86,
+    "sex": "female"
+  },
+  "clinical": {
+    "chief_complaint": "progressive difficulty walking after fall",
+    "diagnoses": [
+      {
+        "icd10": "E11.9",
+        "description": "Type 2 diabetes mellitus without complications"
+      }
+    ],
+    "functional_mobility": 4,
+    "medications": [
+      {
+        "name": "lisinopril",
+        "dose": 10,
+        "unit": "tab",
+        "frequency": "once daily"
+      }
+    ],
+    "allergies": []
+  },
+  "referral": {
+    "referring_provider": "Dr. Paul Farrow, Stonebridge General",
+    "urgency": "urgent",
+    "requested_setting": "Home health",
+    "payer": "Cedar Point Health",
+    "expected_admit_date": "2026-11-03"
+  }
+}

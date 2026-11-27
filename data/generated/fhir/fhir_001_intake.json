@@ -1,0 +1,41 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Mary Fiction",
+    "dob": "1955-03-14",
+    "age": 71,
+    "sex": "female"
+  },
+  "clinical": {
+    "chief_complaint": "progressive difficulty walking after fall",
+    "diagnoses": [
+      {
+        "icd10": "M17.11",
+        "description": "Unilateral osteoarthritis, primary, right knee"
+      },
+      {
+        "icd10": "E66.9",
+        "description": "Obesity, unspecified"
+      }
+    ],
+    "functional_mobility": 4,
+    "medications": [
+      {
+        "name": "acetaminophen",
+        "dose": 500,
+        "unit": "mg",
+        "frequency": "as needed"
+      }
+    ],
+    "allergies": [
+      "penicillin"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Ada Patten, Meadowbrook Family Medicine",
+    "urgency": "semi-urgent",
+    "requested_setting": "Skilled nursing facility",
+    "payer": "Blue Fern PPO",
+    "expected_admit_date": "2026-11-12"
+  }
+}

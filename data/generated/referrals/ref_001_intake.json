@@ -1,0 +1,47 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Iris Doe",
+    "dob": "1940-01-24",
+    "age": 86,
+    "sex": "female"
+  },
+  "clinical": {
+    "chief_complaint": "worsening shortness of breath with activity",
+    "diagnoses": [
+      {
+        "icd10": "I10",
+        "description": "Essential (primary) hypertension"
+      }
+    ],
+    "functional_mobility": 1,
+    "medications": [
+      {
+        "name": "metformin",
+        "dose": 500,
+        "unit": "mg",
+        "frequency": "twice daily"
+      },
+      {
+        "name": "furosemide",
+        "dose": 40,
+        "unit": "mg",
+        "frequency": "once daily"
+      },
+      {
+        "name": "albuterol",
+        "dose": 90,
+        "unit": "mcg",
+        "frequency": "as needed"
+      }
+    ],
+    "allergies": []
+  },
+  "referral": {
+    "referring_provider": "Dr. Ada Patten, Meadowbrook Family Medicine",
+    "urgency": "routine",
+    "requested_setting": "Skilled nursing facility",
+    "payer": "Blue Fern PPO",
+    "expected_admit_date": "2026-11-04"
+  }
+}

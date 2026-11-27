@@ -1,0 +1,57 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Hubert Ficticia",
+    "dob": "1940-09-25",
+    "age": 86,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "worsening shortness of breath with activity",
+    "diagnoses": [
+      {
+        "icd10": "Z96.82",
+        "description": "Presence of artificial ankle and foot joints"
+      },
+      {
+        "icd10": "J44.1",
+        "description": "Chronic obstructive pulmonary disease, uncomplicated"
+      },
+      {
+        "icd10": "E66.9",
+        "description": "Obesity, unspecified"
+      }
+    ],
+    "functional_mobility": 3,
+    "medications": [
+      {
+        "name": "insulin glargine",
+        "dose": 20,
+        "unit": "units",
+        "frequency": "at bedtime"
+      },
+      {
+        "name": "metformin",
+        "dose": 500,
+        "unit": "mg",
+        "frequency": "twice daily"
+      },
+      {
+        "name": "furosemide",
+        "dose": 40,
+        "unit": "mg",
+        "frequency": "once daily"
+      }
+    ],
+    "allergies": [
+      "penicillin"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Paul Farrow, Stonebridge General",
+    "urgency": "semi-urgent",
+    "requested_setting": "Home health",
+    "payer": "Stonebridge Select",
+    "expected_admit_date": "2026-11-09"
+  }
+}

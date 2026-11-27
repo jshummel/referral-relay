@@ -1,0 +1,45 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Iris Grimble",
+    "dob": "1940-10-26",
+    "age": 86,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "worsening shortness of breath with activity",
+    "diagnoses": [
+      {
+        "icd10": "I10",
+        "description": "Essential (primary) hypertension"
+      },
+      {
+        "icd10": "Q00.9",
+        "description": "congenital malformation, unspecified"
+      }
+    ],
+    "functional_mobility": 4,
+    "medications": [
+      {
+        "name": "warfarin",
+        "dose": 5,
+        "unit": "mg",
+        "frequency": "once daily"
+      },
+      {
+        "name": "furosemide",
+        "dose": 40,
+        "unit": "mg",
+        "frequency": "once daily"
+      }
+    ],
+    "allergies": []
+  },
+  "referral": {
+    "referring_provider": "Dr. June Ostrander, Lakeside Geriatrics",
+    "urgency": "routine",
+    "requested_setting": "Skilled nursing facility",
+    "payer": "Blue Fern PPO",
+    "expected_admit_date": "2026-11-23"
+  }
+}

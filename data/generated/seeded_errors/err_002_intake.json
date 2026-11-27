@@ -1,0 +1,41 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Gustav Pickle",
+    "dob": "1975-07-15",
+    "age": 70,
+    "sex": "female"
+  },
+  "clinical": {
+    "chief_complaint": "progressive difficulty walking after fall",
+    "diagnoses": [
+      {
+        "icd10": "J44.1",
+        "description": "Chronic obstructive pulmonary disease, uncomplicated"
+      },
+      {
+        "icd10": "Z96.82",
+        "description": "Presence of artificial ankle and foot joints"
+      }
+    ],
+    "functional_mobility": 2,
+    "medications": [
+      {
+        "name": "metformin",
+        "dose": 500,
+        "unit": "mg",
+        "frequency": "twice daily"
+      }
+    ],
+    "allergies": [
+      "aspirin"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Ada Patten, Meadowbrook Family Medicine",
+    "urgency": "semi-urgent",
+    "requested_setting": "Home health",
+    "payer": "Harbor Light Mutual",
+    "expected_admit_date": "2026-10-20"
+  }
+}

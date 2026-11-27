@@ -1,0 +1,45 @@
+{
+  "SYNTHETIC": true,
+  "cases": [
+    {
+      "ref_id": "err_001",
+      "expected_issue": "DOB_AGE_MISMATCH",
+      "description": "DOB 1950 but stated age 82"
+    },
+    {
+      "ref_id": "err_002",
+      "expected_issue": "DOB_AGE_MISMATCH",
+      "description": "DOB 1975 but stated age 70"
+    },
+    {
+      "ref_id": "err_003",
+      "expected_issue": "ICD10_INVALID",
+      "description": "diagnosis code not in subset"
+    },
+    {
+      "ref_id": "err_004",
+      "expected_issue": "ICD10_INVALID",
+      "description": "second diagnosis invalid"
+    },
+    {
+      "ref_id": "err_005",
+      "expected_issue": "MED_UNIT_INVALID",
+      "description": "medication unit 'tab' not allowed"
+    },
+    {
+      "ref_id": "err_006",
+      "expected_issue": "MED_UNIT_INVALID",
+      "description": "medication unit 'oz' not allowed"
+    },
+    {
+      "ref_id": "err_007",
+      "expected_issue": "DATE_ORDER",
+      "description": "admit date before referral date"
+    },
+    {
+      "ref_id": "err_008",
+      "expected_issue": "ALLERGY_UNSTATED",
+      "description": "allergies blank"
+    }
+  ]
+}

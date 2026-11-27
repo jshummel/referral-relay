@@ -1,0 +1,13 @@
+{
+  "SYNTHETIC": true,
+  "cases": [
+    {
+      "ref_id": "img_001",
+      "expected_route": "image_only_unsupported"
+    },
+    {
+      "ref_id": "img_002",
+      "expected_route": "image_only_unsupported"
+    }
+  ]
+}

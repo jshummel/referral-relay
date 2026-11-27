@@ -1,0 +1,41 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Emmett Doe",
+    "dob": "1940-04-07",
+    "age": 86,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "declining ability to manage medications and meals at home",
+    "diagnoses": [
+      {
+        "icd10": "M54.5",
+        "description": "Low back pain"
+      }
+    ],
+    "functional_mobility": 2,
+    "medications": [
+      {
+        "name": "acetaminophen",
+        "dose": 500,
+        "unit": "mg",
+        "frequency": "as needed"
+      },
+      {
+        "name": "metformin",
+        "dose": 500,
+        "unit": "mg",
+        "frequency": "twice daily"
+      }
+    ],
+    "allergies": []
+  },
+  "referral": {
+    "referring_provider": "Dr. Sam Quill, Hilltop Primary Care",
+    "urgency": "urgent",
+    "requested_setting": "Skilled nursing facility",
+    "payer": "Blue Fern PPO",
+    "expected_admit_date": "2026-10-30"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Pearl Example",
+    "dob": "1948-02-16",
+    "age": 78,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "difficulty transferring from bed to chair",
+    "diagnoses": [
+      {
+        "icd10": "I50.9",
+        "description": "Heart failure, unspecified"
+      }
+    ],
+    "functional_mobility": 5,
+    "medications": [
+      {
+        "name": "furosemide",
+        "dose": 40,
+        "unit": "mg",
+        "frequency": "once daily"
+      }
+    ],
+    "allergies": [
+      "none"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Ada Patten, Meadowbrook Family Medicine",
+    "urgency": "semi-urgent",
+    "requested_setting": "Skilled nursing facility",
+    "payer": "Stonebridge Select",
+    "expected_admit_date": "2026-11-15"
+  }
+}

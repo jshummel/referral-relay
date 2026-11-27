@@ -1,0 +1,43 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Harold Mott",
+    "dob": "1940-12-18",
+    "age": 86,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "post-operative rehabilitation need after hip replacement",
+    "diagnoses": [
+      {
+        "icd10": "E11.9",
+        "description": "Type 2 diabetes mellitus without complications"
+      }
+    ],
+    "functional_mobility": 5,
+    "medications": [
+      {
+        "name": "atorvastatin",
+        "dose": 20,
+        "unit": "mg",
+        "frequency": "at bedtime"
+      },
+      {
+        "name": "lisinopril",
+        "dose": 10,
+        "unit": "mg",
+        "frequency": "once daily"
+      }
+    ],
+    "allergies": [
+      "aspirin"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Ada Patten, Meadowbrook Family Medicine",
+    "urgency": "routine",
+    "requested_setting": "Skilled nursing facility",
+    "payer": "Cedar Point Health",
+    "expected_admit_date": "2026-11-15"
+  }
+}

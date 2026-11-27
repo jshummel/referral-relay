@@ -1,0 +1,41 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Reginald Farrow",
+    "dob": "1950-03-01",
+    "age": 82,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "worsening shortness of breath with activity",
+    "diagnoses": [
+      {
+        "icd10": "I50.9",
+        "description": "Heart failure, unspecified"
+      },
+      {
+        "icd10": "I10",
+        "description": "Essential (primary) hypertension"
+      }
+    ],
+    "functional_mobility": 1,
+    "medications": [
+      {
+        "name": "metformin",
+        "dose": 500,
+        "unit": "mg",
+        "frequency": "twice daily"
+      }
+    ],
+    "allergies": [
+      "aspirin"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Ada Patten, Meadowbrook Family Medicine",
+    "urgency": "routine",
+    "requested_setting": "Skilled nursing facility",
+    "payer": "Stonebridge Select",
+    "expected_admit_date": "2026-12-08"
+  }
+}

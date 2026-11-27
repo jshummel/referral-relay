@@ -1,0 +1,41 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Ruth Bramble",
+    "dob": "1940-02-04",
+    "age": 86,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "post-operative rehabilitation need after hip replacement",
+    "diagnoses": [
+      {
+        "icd10": "I50.9",
+        "description": "Heart failure, unspecified"
+      },
+      {
+        "icd10": "M17.11",
+        "description": "Unilateral osteoarthritis, primary, right knee"
+      }
+    ],
+    "functional_mobility": 3,
+    "medications": [
+      {
+        "name": "furosemide",
+        "dose": 40,
+        "unit": "mg",
+        "frequency": "once daily"
+      }
+    ],
+    "allergies": [
+      "aspirin"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Sam Quill, Hilltop Primary Care",
+    "urgency": "semi-urgent",
+    "requested_setting": "Skilled nursing facility",
+    "payer": "Stonebridge Select",
+    "expected_admit_date": "2026-11-04"
+  }
+}

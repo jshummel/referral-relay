@@ -24,3 +24,10 @@
 - State: **Phase 1 Foundation complete.** Servers running: chat :8080 (pid 26503), embedding :8081 (pid 26502). Owner's Qwen server untouched on :1234.
 - Next: Phase 2 — `data/generators/` produce all §7.5 datasets (seed 42, SYNTHETIC: true), committed under `data/generated/` and `data/kb/`.
 - Lessons: ruff I001 import-sort in new files (auto-fix); llama-server flag `--flash-attn on` accepted; `--chat-template-kwargs enable_thinking` deprecated on this build (owner set false); model returns non-ISO dates unless prompt mandates ISO 8601.
+
+## 2026-11-27 (Phase 2 complete)
+- Done: `data/generators/` (common, kb, referrals, fhir, image_only, phi_labels, planted_letters, generate_all). All §7.5 datasets generated at seed 42: 20 complete referrals (PDF+gold), 4 incomplete (expected missing_information), 8 seeded errors (V-1..V-6 codes), 2 image-only PDFs (no text layer, verified via pymupdf), 2 FHIR R4 bundles (structural check), PHI label set 20 snippets / 53 spans, 4 KB policy docs + icd10_subset.json + section index + 20 gold queries, 4 planted letters (QA-1/QA-2), 2 injection referrals (expected flags). Every artifact carries SYNTHETIC: true.
+- Verified: two consecutive runs byte-identical (md5 diff clean). `ruff check src data/generators` clean; `bandit -r src -q` clean.
+- Decision: D15 — FHIR validation via `fhir.resources` 8.x (R5, pydantic 2); R4 line (6.x) needs pydantic v1, incompatible with agent stack. Owner confirmed R5 validation.
+- State: **Phase 2 complete.** Open blocker for Phase 9: fhir.resources 8.x `MedicationRequest.medication` rejects all input forms under pydantic v2 — library bug, not a data issue.
+- Next: Phase 3 — test-first: failing tests for validators V-1..V-6, redaction patterns, QA-1..QA-3 in `tests/`.

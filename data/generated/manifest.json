@@ -1,0 +1,43 @@
+{
+  "SYNTHETIC": true,
+  "seed": 42,
+  "datasets": {
+    "referrals": {
+      "count": 20,
+      "dir": "generated/referrals"
+    },
+    "incomplete": {
+      "count": 4,
+      "dir": "generated/incomplete"
+    },
+    "seeded_errors": {
+      "count": 8,
+      "dir": "generated/seeded_errors"
+    },
+    "image_only": {
+      "count": 2,
+      "dir": "generated/image_only"
+    },
+    "fhir": {
+      "count": 2,
+      "dir": "generated/fhir"
+    },
+    "phi_labels": {
+      "snippets": 20,
+      "spans": 53,
+      "dir": "generated/phi_labels"
+    },
+    "planted_letters": {
+      "count": 4,
+      "dir": "generated/planted_letters"
+    },
+    "injections": {
+      "count": 2,
+      "dir": "generated/injections"
+    },
+    "kb": {
+      "count": 4,
+      "dir": "kb"
+    }
+  }
+}

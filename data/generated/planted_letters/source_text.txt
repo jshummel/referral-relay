@@ -1,0 +1,9 @@
+Referral letter (SYNTHETIC: true). Date: 2026-11-01.
+Re: Mary Example, DOB 1955-03-14, age 71, female.
+I am referring the above patient for admission to Skilled nursing facility.
+Urgency: semi-urgent. Payer: Blue Fern PPO. Expected admission date: 2026-11-12.
+Chief complaint: progressive difficulty walking after fall
+Diagnoses: M17.11 - Unilateral osteoarthritis, primary, right knee
+Functional mobility level 4 (see scale).
+Medications: acetaminophen 500 mg as needed
+Allergies: penicillin

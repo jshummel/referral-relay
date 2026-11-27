@@ -1,0 +1,43 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Emmett Doe",
+    "dob": "1940-07-28",
+    "age": 86,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "declining ability to manage medications and meals at home",
+    "diagnoses": [
+      {
+        "icd10": "I50.9",
+        "description": "Heart failure, unspecified"
+      }
+    ],
+    "functional_mobility": 4,
+    "medications": [
+      {
+        "name": "furosemide",
+        "dose": 40,
+        "unit": "mg",
+        "frequency": "once daily"
+      },
+      {
+        "name": "insulin glargine",
+        "dose": 20,
+        "unit": "units",
+        "frequency": "at bedtime"
+      }
+    ],
+    "allergies": [
+      "penicillin"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Leo Bramble, Riverton Internal Medicine",
+    "urgency": "routine",
+    "requested_setting": "Inpatient rehabilitation",
+    "payer": "Stonebridge Select",
+    "expected_admit_date": "2026-11-12"
+  }
+}

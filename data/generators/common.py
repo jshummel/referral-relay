@@ -1,0 +1,170 @@
+"""Shared fixtures for synthetic data generation (spec §7.5, C4).
+
+All names, payers, and facilities are fictional. Every generated artifact
+carries SYNTHETIC: true. Generation is deterministic under seed 42.
+"""
+
+from __future__ import annotations
+
+import random
+
+SEED = 42
+
+BANNER = "SYNTHETIC: true -- fictional data, not a real referral"
+
+PATIENT_FIRST = [
+    "Mary", "Harold", "Gloria", "Wendell", "Ruth", "Clarence", "Dorothy", "Earl",
+    "Vivian", "Otis", "Pearl", "Bernard", "Estelle", "Reginald", "Mae", "Hubert",
+    "Lola", "Floyd", "Nora", "Cecil", "Iris", "Gustav", "Opal", "Milton",
+    "Rosa", "Emmett", "Tessa", "Alton",
+]
+PATIENT_LAST = [
+    "Example", "Fiction", "Ficticia", "Doe", "Smithson", "Patten", "Quill", "Mason",
+    "Bramble", "Ostrander", "Pickle", "Wren", "Hazelwood", "Tilford", "Grimble",
+    "Nock", "Farrow", "Larkspur", "Mott", "Sallow",
+]
+
+REFERRING_PROVIDERS = [
+    "Dr. Ada Patten, Meadowbrook Family Medicine",
+    "Dr. Leo Bramble, Riverton Internal Medicine",
+    "Dr. June Ostrander, Lakeside Geriatrics",
+    "Dr. Sam Quill, Hilltop Primary Care",
+    "Dr. Ida Wren, Cedar Hollow Clinic",
+    "Dr. Paul Farrow, Stonebridge General",
+]
+
+PAYERS = [
+    "Blue Fern PPO",
+    "Cedar Point Health",
+    "Harbor Light Mutual",
+    "Stonebridge Select",
+]
+
+SETTINGS = {
+    "Skilled nursing facility": ["Cypress Grove SNF", "Maplewood Post-Acute"],
+    "Home health": ["Willow Creek Home Health", "Bright Path Visiting Care"],
+    "Inpatient rehabilitation": ["Pinehurst IRF", "Summit Ridge Rehab"],
+}
+
+URGENCIES = ["routine", "semi-urgent", "urgent"]
+
+# Valid ICD-10 codes from the bundled subset (see kb.py).
+DIAGNOSES = {
+    "I10": "Essential (primary) hypertension",
+    "E11.9": "Type 2 diabetes mellitus without complications",
+    "M17.11": "Unilateral osteoarthritis, primary, right knee",
+    "J44.1": "Chronic obstructive pulmonary disease, uncomplicated",
+    "I50.9": "Heart failure, unspecified",
+    "Z96.82": "Presence of artificial ankle and foot joints",
+    "M54.5": "Low back pain",
+    "E66.9": "Obesity, unspecified",
+}
+
+MEDICATIONS = [
+    {"name": "lisinopril", "dose": 10, "unit": "mg", "frequency": "once daily"},
+    {"name": "metformin", "dose": 500, "unit": "mg", "frequency": "twice daily"},
+    {"name": "atorvastatin", "dose": 20, "unit": "mg", "frequency": "at bedtime"},
+    {"name": "albuterol", "dose": 90, "unit": "mcg", "frequency": "as needed"},
+    {"name": "furosemide", "dose": 40, "unit": "mg", "frequency": "once daily"},
+    {"name": "warfarin", "dose": 5, "unit": "mg", "frequency": "once daily"},
+    {"name": "insulin glargine", "dose": 20, "unit": "units", "frequency": "at bedtime"},
+    {"name": "acetaminophen", "dose": 500, "unit": "mg", "frequency": "as needed"},
+]
+
+ALLERGY_SETS = [
+    [],
+    ["penicillin"],
+    ["sulfamethoxazole", "codeine"],
+    ["none"],
+    ["aspirin"],
+]
+
+MOBILITY = [1, 2, 3, 4, 5, 6]
+
+
+class Fixture:
+    """Deterministic fixture sampler: same seed -> same sequence."""
+
+    def __init__(self, seed: int = SEED):
+        self.rng = random.Random(seed)
+
+    def name(self) -> str:
+        return f"{self.rng.choice(PATIENT_FIRST)} {self.rng.choice(PATIENT_LAST)}"
+
+    def pick(self, options):
+        return self.rng.choice(options)
+
+    def date(self, year: int, start_month: int = 1, end_month: int = 12) -> str:
+        m = self.rng.randint(start_month, end_month)
+        d = self.rng.randint(1, 28)
+        return f"{year:04d}-{m:02d}-{d:02d}"
+
+
+def referral_text(
+    name: str,
+    dob: str,
+    age: int,
+    sex: str,
+    chief_complaint: str,
+    diagnoses: list[dict],
+    mobility: int | None,
+    medications: list[dict],
+    allergies: list[str],
+    provider: str,
+    urgency: str,
+    setting: str,
+    facility: str,
+    payer: str,
+    admit_date: str,
+    referral_date: str,
+) -> str:
+    """Render one synthetic referral letter body (fields in plain text)."""
+    diag = "; ".join(f"{d['icd10']} - {d['description']}" for d in diagnoses) if diagnoses else "not stated"
+    meds = (
+        "; ".join(f"{m['name']} {m['dose']} {m['unit']} {m['frequency']}" for m in medications)
+        if medications
+        else "not stated"
+    )
+    allergies_txt = ", ".join(allergies) if allergies else "allergies not stated"
+    mobility_txt = f"Functional mobility level {mobility} (see scale)." if mobility else "Functional mobility not stated."
+    return (
+        f"Referral letter (SYNTHETIC: true). Date: {referral_date}.\n\n"
+        f"To: {facility}\n"
+        f"Re: {name}, DOB {dob}, age {age}, {sex}.\n\n"
+        f"I am referring the above patient for admission to {setting}.\n"
+        f"Urgency: {urgency}. Payer: {payer}. Expected admission date: {admit_date}.\n\n"
+        f"Chief complaint: {chief_complaint}\n"
+        f"Diagnoses: {diag}\n"
+        f"{mobility_txt}\n"
+        f"Medications: {meds}\n"
+        f"Allergies: {allergies_txt}\n\n"
+        f"Please proceed with prior authorization where required.\n"
+        f"Referring provider: {provider}\n"
+    )
+
+
+def intake_json(
+    name: str, dob: str, age: int, sex: str, chief_complaint: str,
+    diagnoses: list[dict], mobility: int | None, medications: list[dict],
+    allergies: list[str], provider: str, urgency: str, setting: str,
+    payer: str, admit_date: str, **_ignored: object,
+) -> dict:
+    """Gold IntakeRecord (field-level truth; provenance omitted from gold)."""
+    return {
+        "SYNTHETIC": True,
+        "patient": {"name": name, "dob": dob, "age": age, "sex": sex},
+        "clinical": {
+            "chief_complaint": chief_complaint,
+            "diagnoses": diagnoses,
+            "functional_mobility": mobility,
+            "medications": medications,
+            "allergies": allergies,
+        },
+        "referral": {
+            "referring_provider": provider,
+            "urgency": urgency,
+            "requested_setting": setting,
+            "payer": payer,
+            "expected_admit_date": admit_date,
+        },
+    }

@@ -1,0 +1,35 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Earl Ficticia",
+    "dob": "1940-06-01",
+    "age": 86,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "worsening shortness of breath with activity",
+    "diagnoses": [
+      {
+        "icd10": "E66.9",
+        "description": "Obesity, unspecified"
+      }
+    ],
+    "functional_mobility": 1,
+    "medications": [
+      {
+        "name": "metformin",
+        "dose": 500,
+        "unit": "mg",
+        "frequency": "twice daily"
+      }
+    ],
+    "allergies": []
+  },
+  "referral": {
+    "referring_provider": "Dr. June Ostrander, Lakeside Geriatrics",
+    "urgency": "routine",
+    "requested_setting": "Inpatient rehabilitation",
+    "payer": "Harbor Light Mutual",
+    "expected_admit_date": "2026-11-17"
+  }
+}

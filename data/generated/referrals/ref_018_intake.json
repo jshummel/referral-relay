@@ -1,0 +1,45 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Pearl Smithson",
+    "dob": "1940-11-09",
+    "age": 86,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "declining ability to manage medications and meals at home",
+    "diagnoses": [
+      {
+        "icd10": "M54.5",
+        "description": "Low back pain"
+      },
+      {
+        "icd10": "J44.1",
+        "description": "Chronic obstructive pulmonary disease, uncomplicated"
+      },
+      {
+        "icd10": "E11.9",
+        "description": "Type 2 diabetes mellitus without complications"
+      }
+    ],
+    "functional_mobility": 1,
+    "medications": [
+      {
+        "name": "atorvastatin",
+        "dose": 20,
+        "unit": "mg",
+        "frequency": "at bedtime"
+      }
+    ],
+    "allergies": [
+      "aspirin"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Ada Patten, Meadowbrook Family Medicine",
+    "urgency": "semi-urgent",
+    "requested_setting": "Inpatient rehabilitation",
+    "payer": "Stonebridge Select",
+    "expected_admit_date": "2026-10-08"
+  }
+}

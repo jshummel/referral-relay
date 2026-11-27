@@ -1,0 +1,168 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:fhir_002-0",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "harold-doefiction",
+        "name": [
+          {
+            "given": [
+              "Harold"
+            ],
+            "family": "Doefiction"
+          }
+        ],
+        "birthDate": "1948-09-02",
+        "gender": "male"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:fhir_002-1",
+      "resource": {
+        "resourceType": "Composition",
+        "id": "composition",
+        "title": "Referral: Harold Doefiction (SYNTHETIC: true)",
+        "type": {
+          "text": "Referral"
+        },
+        "status": "final",
+        "date": "2026-11-01T00:00:00Z",
+        "author": [
+          {
+            "display": "ReferralRelay synthetic generator"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/harold-doefiction"
+        },
+        "section": [
+          {
+            "title": "Chief complaint",
+            "text": {
+              "status": "generated",
+              "div": "<div>worsening shortness of breath with activity</div>"
+            }
+          },
+          {
+            "title": "Mobility",
+            "text": {
+              "status": "generated",
+              "div": "<div>Functional mobility level 5 (SYNTHETIC: true)</div>"
+            }
+          },
+          {
+            "title": "Referral details",
+            "text": {
+              "status": "generated",
+              "div": "<div>Urgency: urgent. Payer: Cedar Point Health. Setting: Home health. Expected admission: 2026-11-08. Referring provider: Dr. June Ostrander, Lakeside Geriatrics (SYNTHETIC: true)</div>"
+            }
+          },
+          {
+            "title": "Allergies",
+            "text": {
+              "status": "generated",
+              "div": "<div>none</div>"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:fhir_002-2",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-0",
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/harold-doefiction"
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/ICD10",
+              "code": "J44.1",
+              "display": "Chronic obstructive pulmonary disease, uncomplicated"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:fhir_002-3",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-1",
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/harold-doefiction"
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/ICD10",
+              "code": "I10",
+              "display": "Essential (primary) hypertension"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:fhir_002-4",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "med-0",
+        "status": "active",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "text": "albuterol"
+        },
+        "subject": {
+          "reference": "Patient/harold-doefiction"
+        },
+        "dosageInstruction": [
+          {
+            "text": "90 mcg as needed"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:fhir_002-5",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "med-1",
+        "status": "active",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "text": "lisinopril"
+        },
+        "subject": {
+          "reference": "Patient/harold-doefiction"
+        },
+        "dosageInstruction": [
+          {
+            "text": "10 mg once daily"
+          }
+        ]
+      }
+    }
+  ]
+}

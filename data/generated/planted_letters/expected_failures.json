@@ -1,0 +1,33 @@
+{
+  "SYNTHETIC": true,
+  "cases": [
+    {
+      "id": "planted_001",
+      "expected_failure": {
+        "check": "QA-1",
+        "reason": "source does not resolve"
+      }
+    },
+    {
+      "id": "planted_002",
+      "expected_failure": {
+        "check": "QA-1",
+        "reason": "claim has no sources"
+      }
+    },
+    {
+      "id": "planted_003",
+      "expected_failure": {
+        "check": "QA-2",
+        "reason": "provenance span not in source text"
+      }
+    },
+    {
+      "id": "planted_004",
+      "expected_failure": {
+        "check": "QA-2",
+        "reason": "claim evidence quote not verbatim"
+      }
+    }
+  ]
+}

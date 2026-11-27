@@ -1,0 +1,37 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Harold Ostrander",
+    "dob": null,
+    "age": 80,
+    "sex": "female"
+  },
+  "clinical": {
+    "chief_complaint": "declining mobility after fall",
+    "diagnoses": [
+      {
+        "icd10": "M17.11",
+        "description": "Unilateral osteoarthritis, primary, right knee"
+      }
+    ],
+    "functional_mobility": 4,
+    "medications": [
+      {
+        "name": "acetaminophen",
+        "dose": 500,
+        "unit": "mg",
+        "frequency": "as needed"
+      }
+    ],
+    "allergies": [
+      "none"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Leo Bramble, Riverton Internal Medicine",
+    "urgency": "routine",
+    "requested_setting": "Skilled nursing facility",
+    "payer": "Blue Fern PPO",
+    "expected_admit_date": "2026-11-10"
+  }
+}

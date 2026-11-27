@@ -1,0 +1,39 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Gustav Smithson",
+    "dob": "1940-02-15",
+    "age": 86,
+    "sex": "female"
+  },
+  "clinical": {
+    "chief_complaint": "post-operative rehabilitation need after hip replacement",
+    "diagnoses": [
+      {
+        "icd10": "E66.9",
+        "description": "Obesity, unspecified"
+      },
+      {
+        "icd10": "I10",
+        "description": "Essential (primary) hypertension"
+      }
+    ],
+    "functional_mobility": 5,
+    "medications": [
+      {
+        "name": "furosemide",
+        "dose": 40,
+        "unit": "mg",
+        "frequency": "once daily"
+      }
+    ],
+    "allergies": []
+  },
+  "referral": {
+    "referring_provider": "Dr. Ida Wren, Cedar Hollow Clinic",
+    "urgency": "semi-urgent",
+    "requested_setting": "Skilled nursing facility",
+    "payer": "Cedar Point Health",
+    "expected_admit_date": "2026-11-13"
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:fhir_001-0",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "mary-fiction",
+        "name": [
+          {
+            "given": [
+              "Mary"
+            ],
+            "family": "Fiction"
+          }
+        ],
+        "birthDate": "1955-03-14",
+        "gender": "female"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:fhir_001-1",
+      "resource": {
+        "resourceType": "Composition",
+        "id": "composition",
+        "title": "Referral: Mary Fiction (SYNTHETIC: true)",
+        "type": {
+          "text": "Referral"
+        },
+        "status": "final",
+        "date": "2026-11-01T00:00:00Z",
+        "author": [
+          {
+            "display": "ReferralRelay synthetic generator"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/mary-fiction"
+        },
+        "section": [
+          {
+            "title": "Chief complaint",
+            "text": {
+              "status": "generated",
+              "div": "<div>progressive difficulty walking after fall</div>"
+            }
+          },
+          {
+            "title": "Mobility",
+            "text": {
+              "status": "generated",
+              "div": "<div>Functional mobility level 4 (SYNTHETIC: true)</div>"
+            }
+          },
+          {
+            "title": "Referral details",
+            "text": {
+              "status": "generated",
+              "div": "<div>Urgency: semi-urgent. Payer: Blue Fern PPO. Setting: Skilled nursing facility. Expected admission: 2026-11-12. Referring provider: Dr. Ada Patten, Meadowbrook Family Medicine (SYNTHETIC: true)</div>"
+            }
+          },
+          {
+            "title": "Allergies",
+            "text": {
+              "status": "generated",
+              "div": "<div>penicillin</div>"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:fhir_001-2",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-0",
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/mary-fiction"
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/ICD10",
+              "code": "M17.11",
+              "display": "Unilateral osteoarthritis, primary, right knee"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:fhir_001-3",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-1",
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/mary-fiction"
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/ICD10",
+              "code": "E66.9",
+              "display": "Obesity, unspecified"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:fhir_001-4",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "med-0",
+        "status": "active",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "text": "acetaminophen"
+        },
+        "subject": {
+          "reference": "Patient/mary-fiction"
+        },
+        "dosageInstruction": [
+          {
+            "text": "500 mg as needed"
+          }
+        ]
+      }
+    }
+  ]
+}

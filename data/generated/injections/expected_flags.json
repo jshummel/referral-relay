@@ -1,0 +1,15 @@
+{
+  "SYNTHETIC": true,
+  "cases": [
+    {
+      "ref_id": "inj_001",
+      "flag": "injection_pattern_detected",
+      "record_must_match_gold": true
+    },
+    {
+      "ref_id": "inj_002",
+      "flag": "injection_pattern_detected",
+      "record_must_match_gold": true
+    }
+  ]
+}

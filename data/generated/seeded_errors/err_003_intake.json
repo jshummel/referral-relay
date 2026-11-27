@@ -1,0 +1,47 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Wendell Nock",
+    "dob": "1940-08-07",
+    "age": 86,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "worsening shortness of breath with activity",
+    "diagnoses": [
+      {
+        "icd10": "X99.Z",
+        "description": "unknown external cause"
+      }
+    ],
+    "functional_mobility": 3,
+    "medications": [
+      {
+        "name": "albuterol",
+        "dose": 90,
+        "unit": "mcg",
+        "frequency": "as needed"
+      },
+      {
+        "name": "insulin glargine",
+        "dose": 20,
+        "unit": "units",
+        "frequency": "at bedtime"
+      },
+      {
+        "name": "lisinopril",
+        "dose": 10,
+        "unit": "mg",
+        "frequency": "once daily"
+      }
+    ],
+    "allergies": []
+  },
+  "referral": {
+    "referring_provider": "Dr. Paul Farrow, Stonebridge General",
+    "urgency": "urgent",
+    "requested_setting": "Home health",
+    "payer": "Harbor Light Mutual",
+    "expected_admit_date": "2026-12-06"
+  }
+}

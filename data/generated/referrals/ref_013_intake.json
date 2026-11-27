@@ -1,0 +1,38 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Clarence Tilford",
+    "dob": "1940-08-16",
+    "age": 86,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "declining ability to manage medications and meals at home",
+    "diagnoses": [
+      {
+        "icd10": "I10",
+        "description": "Essential (primary) hypertension"
+      }
+    ],
+    "functional_mobility": 4,
+    "medications": [
+      {
+        "name": "insulin glargine",
+        "dose": 20,
+        "unit": "units",
+        "frequency": "at bedtime"
+      }
+    ],
+    "allergies": [
+      "sulfamethoxazole",
+      "codeine"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Sam Quill, Hilltop Primary Care",
+    "urgency": "semi-urgent",
+    "requested_setting": "Home health",
+    "payer": "Cedar Point Health",
+    "expected_admit_date": "2026-10-15"
+  }
+}

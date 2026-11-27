@@ -1,0 +1,43 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Opal Larkspur",
+    "dob": "1940-07-08",
+    "age": 86,
+    "sex": "female"
+  },
+  "clinical": {
+    "chief_complaint": "post-operative rehabilitation need after hip replacement",
+    "diagnoses": [
+      {
+        "icd10": "I10",
+        "description": "Essential (primary) hypertension"
+      }
+    ],
+    "functional_mobility": 4,
+    "medications": [
+      {
+        "name": "furosemide",
+        "dose": 40,
+        "unit": "mg",
+        "frequency": "once daily"
+      },
+      {
+        "name": "metformin",
+        "dose": 500,
+        "unit": "mg",
+        "frequency": "twice daily"
+      }
+    ],
+    "allergies": [
+      "penicillin"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. June Ostrander, Lakeside Geriatrics",
+    "urgency": "routine",
+    "requested_setting": "Skilled nursing facility",
+    "payer": "Blue Fern PPO",
+    "expected_admit_date": "2026-12-05"
+  }
+}

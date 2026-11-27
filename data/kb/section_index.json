@@ -1,0 +1,29 @@
+{
+  "SYNTHETIC": true,
+  "index": {
+    "snf_policy_v1": [
+      "coverage",
+      "criteria-1",
+      "criteria-2",
+      "documentation"
+    ],
+    "hh_policy_v1": [
+      "coverage",
+      "criteria-1",
+      "criteria-2",
+      "documentation"
+    ],
+    "irf_policy_v1": [
+      "coverage",
+      "criteria-1",
+      "criteria-2",
+      "documentation"
+    ],
+    "mobility_guidance_v1": [
+      "scale-definition",
+      "levels-1-3",
+      "levels-4-6",
+      "coding-rules"
+    ]
+  }
+}

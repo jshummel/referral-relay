@@ -1,0 +1,53 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Ruth Mott",
+    "dob": "1940-10-16",
+    "age": 86,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "declining ability to manage medications and meals at home",
+    "diagnoses": [
+      {
+        "icd10": "I50.9",
+        "description": "Heart failure, unspecified"
+      },
+      {
+        "icd10": "E11.9",
+        "description": "Type 2 diabetes mellitus without complications"
+      }
+    ],
+    "functional_mobility": 1,
+    "medications": [
+      {
+        "name": "insulin glargine",
+        "dose": 20,
+        "unit": "units",
+        "frequency": "at bedtime"
+      },
+      {
+        "name": "atorvastatin",
+        "dose": 20,
+        "unit": "mg",
+        "frequency": "at bedtime"
+      },
+      {
+        "name": "albuterol",
+        "dose": 90,
+        "unit": "mcg",
+        "frequency": "as needed"
+      }
+    ],
+    "allergies": [
+      "none"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Sam Quill, Hilltop Primary Care",
+    "urgency": "urgent",
+    "requested_setting": "Skilled nursing facility",
+    "payer": "Blue Fern PPO",
+    "expected_admit_date": "2026-12-01"
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "SYNTHETIC": true,
+  "queries": [
+    {
+      "query": "skilled nursing facility admission after hospital stay",
+      "expected_doc": "snf_policy_v1"
+    },
+    {
+      "query": "qualifying inpatient stay requirement for SNF",
+      "expected_doc": "snf_policy_v1"
+    },
+    {
+      "query": "daily skilled nursing services medical necessity",
+      "expected_doc": "snf_policy_v1"
+    },
+    {
+      "query": "functional mobility level required in SNF referral",
+      "expected_doc": "snf_policy_v1"
+    },
+    {
+      "query": "SNF documentation requirements diagnosis codes",
+      "expected_doc": "snf_policy_v1"
+    },
+    {
+      "query": "homebound status evidence for home health",
+      "expected_doc": "hh_policy_v1"
+    },
+    {
+      "query": "intermittent skilled nursing home health coverage",
+      "expected_doc": "hh_policy_v1"
+    },
+    {
+      "query": "custodial care exclusion home health",
+      "expected_doc": "hh_policy_v1"
+    },
+    {
+      "query": "home health service type missing return",
+      "expected_doc": "hh_policy_v1"
+    },
+    {
+      "query": "home health aide continuous care limit",
+      "expected_doc": "hh_policy_v1"
+    },
+    {
+      "query": "three hours therapy per day IRF requirement",
+      "expected_doc": "irf_policy_v1"
+    },
+    {
+      "query": "joint replacement qualifying diagnosis IRF",
+      "expected_doc": "irf_policy_v1"
+    },
+    {
+      "query": "mobility level 3 or higher IRF criterion",
+      "expected_doc": "irf_policy_v1"
+    },
+    {
+      "query": "therapy goal missing manual review IRF",
+      "expected_doc": "irf_policy_v1"
+    },
+    {
+      "query": "stroke with residual deficits rehabilitation",
+      "expected_doc": "irf_policy_v1"
+    },
+    {
+      "query": "mobility scale levels 1 to 6 definition",
+      "expected_doc": "mobility_guidance_v1"
+    },
+    {
+      "query": "assistive device independent mobility level",
+      "expected_doc": "mobility_guidance_v1"
+    },
+    {
+      "query": "total assistance dependent mobility coding",
+      "expected_doc": "mobility_guidance_v1"
+    },
+    {
+      "query": "ambiguous mobility description missing information",
+      "expected_doc": "mobility_guidance_v1"
+    },
+    {
+      "query": "partial weight-bearing one person assistance level",
+      "expected_doc": "mobility_guidance_v1"
+    }
+  ]
+}

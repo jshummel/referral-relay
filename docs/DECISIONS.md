@@ -24,3 +24,13 @@
 - Consequences: `config/config.yaml` `llm.base_url` = http://127.0.0.1:8080/v1. Spec §7.3/§8.4
   still say 1234 — spec not edited (source of truth stays with owner). CPU inference ≈ 5 s per
   short structured call; acceptable for a reference implementation.
+
+## D15 — FHIR validation via R5 package, owner decision (2026-11-27)
+- Context: spec §7.1 mandates `fhir.resources` (R4), but the R4 line (6.x) requires
+  pydantic v1, which cannot coexist with the pydantic v2 agent stack in one venv
+  (C3: single .venv/). fhir.resources 7.x/8.x are R5 and pydantic-2 compatible.
+- Decision (owner): validate bundles with the R5 package (`fhir.resources` 8.x) in the
+  main venv. Documented deviation from the spec's R4 mandate.
+- Consequences: bundles are written as R4-style content; the validation target in Phase 9
+  is "passes fhir.resources 8.x (R5) validation". If R5 rejects valid R4 field shapes,
+  the generator adjusts to the R5 models and the deviation is noted in the eval report.

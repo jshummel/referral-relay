@@ -1,0 +1,43 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Opal Larkspur",
+    "dob": "1940-04-22",
+    "age": 86,
+    "sex": "female"
+  },
+  "clinical": {
+    "chief_complaint": "progressive difficulty walking after fall",
+    "diagnoses": [
+      {
+        "icd10": "E11.9",
+        "description": "Type 2 diabetes mellitus without complications"
+      }
+    ],
+    "functional_mobility": 3,
+    "medications": [
+      {
+        "name": "furosemide",
+        "dose": 40,
+        "unit": "mg",
+        "frequency": "once daily"
+      },
+      {
+        "name": "lisinopril",
+        "dose": 10,
+        "unit": "mg",
+        "frequency": "once daily"
+      }
+    ],
+    "allergies": [
+      "penicillin"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Ida Wren, Cedar Hollow Clinic",
+    "urgency": "urgent",
+    "requested_setting": "Home health",
+    "payer": "Stonebridge Select",
+    "expected_admit_date": "2026-11-30"
+  }
+}

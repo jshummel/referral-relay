@@ -1,0 +1,50 @@
+{
+  "SYNTHETIC": true,
+  "id": "planted_001",
+  "body_markdown": "## Request\n\nThis letter requests prior authorization for SNF admission.\n\n## Clinical Summary\n\nThe patient reports progressive difficulty walking after fall.\n\n## Medical Necessity Criteria\n\nThe patient requires daily skilled nursing services.\n\n## Requested Setting\n\nThe requested setting is a skilled nursing facility.\n\n## Closing\n\nWe appreciate your prompt review of this request.",
+  "claims": [
+    {
+      "text": "This letter requests prior authorization for SNF admission.",
+      "section": "Request",
+      "sources": [
+        "referral.requested_setting"
+      ]
+    },
+    {
+      "text": "The patient reports progressive difficulty walking after fall.",
+      "section": "Clinical Summary",
+      "sources": [
+        "clinical.chief_complaint"
+      ]
+    },
+    {
+      "text": "The patient requires daily skilled nursing services.",
+      "section": "Medical Necessity Criteria",
+      "sources": [
+        "clinical.nonexistent_field"
+      ]
+    },
+    {
+      "text": "The requested setting is a skilled nursing facility.",
+      "section": "Requested Setting",
+      "sources": [
+        "referral.requested_setting"
+      ]
+    },
+    {
+      "text": "We appreciate your prompt review of this request.",
+      "section": "Closing",
+      "sources": []
+    }
+  ],
+  "provenance": {
+    "clinical.chief_complaint": {
+      "value": "progressive difficulty walking after fall",
+      "confidence": 1.0,
+      "source_span": "Chief complaint: progressive difficulty walking after fall",
+      "page": 1
+    }
+  },
+  "template_id": "snf_v1",
+  "attempt": 1
+}

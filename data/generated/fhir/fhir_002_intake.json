@@ -1,0 +1,47 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Harold Doefiction",
+    "dob": "1948-09-02",
+    "age": 78,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "worsening shortness of breath with activity",
+    "diagnoses": [
+      {
+        "icd10": "J44.1",
+        "description": "Chronic obstructive pulmonary disease, uncomplicated"
+      },
+      {
+        "icd10": "I10",
+        "description": "Essential (primary) hypertension"
+      }
+    ],
+    "functional_mobility": 5,
+    "medications": [
+      {
+        "name": "albuterol",
+        "dose": 90,
+        "unit": "mcg",
+        "frequency": "as needed"
+      },
+      {
+        "name": "lisinopril",
+        "dose": 10,
+        "unit": "mg",
+        "frequency": "once daily"
+      }
+    ],
+    "allergies": [
+      "none"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. June Ostrander, Lakeside Geriatrics",
+    "urgency": "urgent",
+    "requested_setting": "Home health",
+    "payer": "Cedar Point Health",
+    "expected_admit_date": "2026-11-08"
+  }
+}

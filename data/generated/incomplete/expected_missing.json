@@ -1,0 +1,29 @@
+{
+  "SYNTHETIC": true,
+  "cases": [
+    {
+      "ref_id": "inc_001",
+      "expected_missing_information": [
+        "patient.dob"
+      ]
+    },
+    {
+      "ref_id": "inc_002",
+      "expected_missing_information": [
+        "clinical.functional_mobility"
+      ]
+    },
+    {
+      "ref_id": "inc_003",
+      "expected_missing_information": [
+        "referral.payer"
+      ]
+    },
+    {
+      "ref_id": "inc_004",
+      "expected_missing_information": [
+        "referral.expected_admit_date"
+      ]
+    }
+  ]
+}

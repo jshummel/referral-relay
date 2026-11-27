@@ -1,0 +1,41 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Otis Farrow",
+    "dob": "1940-10-07",
+    "age": 86,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "post-operative rehabilitation need after hip replacement",
+    "diagnoses": [
+      {
+        "icd10": "E11.9",
+        "description": "Type 2 diabetes mellitus without complications"
+      }
+    ],
+    "functional_mobility": 5,
+    "medications": [
+      {
+        "name": "acetaminophen",
+        "dose": 500,
+        "unit": "mg",
+        "frequency": "as needed"
+      },
+      {
+        "name": "lisinopril",
+        "dose": 10,
+        "unit": "mg",
+        "frequency": "once daily"
+      }
+    ],
+    "allergies": []
+  },
+  "referral": {
+    "referring_provider": "Dr. June Ostrander, Lakeside Geriatrics",
+    "urgency": "semi-urgent",
+    "requested_setting": "Skilled nursing facility",
+    "payer": "Cedar Point Health",
+    "expected_admit_date": "2026-10-16"
+  }
+}

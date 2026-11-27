@@ -1,0 +1,45 @@
+{
+  "SYNTHETIC": true,
+  "patient": {
+    "name": "Mae Farrow",
+    "dob": "1940-05-18",
+    "age": 86,
+    "sex": "male"
+  },
+  "clinical": {
+    "chief_complaint": "progressive difficulty walking after fall",
+    "diagnoses": [
+      {
+        "icd10": "J44.1",
+        "description": "Chronic obstructive pulmonary disease, uncomplicated"
+      },
+      {
+        "icd10": "M54.5",
+        "description": "Low back pain"
+      },
+      {
+        "icd10": "M17.11",
+        "description": "Unilateral osteoarthritis, primary, right knee"
+      }
+    ],
+    "functional_mobility": 3,
+    "medications": [
+      {
+        "name": "furosemide",
+        "dose": 40,
+        "unit": "mg",
+        "frequency": "once daily"
+      }
+    ],
+    "allergies": [
+      "none"
+    ]
+  },
+  "referral": {
+    "referring_provider": "Dr. Leo Bramble, Riverton Internal Medicine",
+    "urgency": "semi-urgent",
+    "requested_setting": "Skilled nursing facility",
+    "payer": "Cedar Point Health",
+    "expected_admit_date": "2026-11-09"
+  }
+}

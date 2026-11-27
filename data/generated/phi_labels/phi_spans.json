@@ -1,0 +1,444 @@
+{
+  "SYNTHETIC": true,
+  "note": "All identifiers are fictional; SSN/account numbers do not pass checksums.",
+  "snippets": [
+    {
+      "id": "phi_001",
+      "text": "Patient Mary Example, SSN 123-45-6789, DOB 03/14/1955, admitted for observation at 08:15.",
+      "spans": [
+        {
+          "start": 8,
+          "end": 20,
+          "text": "Mary Example",
+          "type": "name"
+        },
+        {
+          "start": 26,
+          "end": 37,
+          "text": "123-45-6789",
+          "type": "ssn"
+        },
+        {
+          "start": 43,
+          "end": 53,
+          "text": "03/14/1955",
+          "type": "dob"
+        }
+      ]
+    },
+    {
+      "id": "phi_002",
+      "text": "Call the patient at (555) 014-2233 or the next of kin at (555) 099-1207 during business hours.",
+      "spans": [
+        {
+          "start": 20,
+          "end": 34,
+          "text": "(555) 014-2233",
+          "type": "phone"
+        },
+        {
+          "start": 57,
+          "end": 71,
+          "text": "(555) 099-1207",
+          "type": "phone"
+        }
+      ]
+    },
+    {
+      "id": "phi_003",
+      "text": "MRN 00048211 is on file with the billing office; account 4470-8812.",
+      "spans": [
+        {
+          "start": 4,
+          "end": 12,
+          "text": "00048211",
+          "type": "mrn"
+        },
+        {
+          "start": 57,
+          "end": 66,
+          "text": "4470-8812",
+          "type": "account_number"
+        }
+      ]
+    },
+    {
+      "id": "phi_004",
+      "text": "Residence: 410 Cedar Hollow Lane, Riverton, ST 04901. Fax: (555) 063-2200.",
+      "spans": [
+        {
+          "start": 11,
+          "end": 52,
+          "text": "410 Cedar Hollow Lane, Riverton, ST 04901",
+          "type": "address"
+        },
+        {
+          "start": 59,
+          "end": 73,
+          "text": "(555) 063-2200",
+          "type": "phone"
+        }
+      ]
+    },
+    {
+      "id": "phi_005",
+      "text": "Payer ID BFP-88231; group number 77120; policy holder Harold Fiction.",
+      "spans": [
+        {
+          "start": 9,
+          "end": 18,
+          "text": "BFP-88231",
+          "type": "payer_id"
+        },
+        {
+          "start": 33,
+          "end": 38,
+          "text": "77120",
+          "type": "group_number"
+        },
+        {
+          "start": 54,
+          "end": 68,
+          "text": "Harold Fiction",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "id": "phi_006",
+      "text": "Harold Fiction, born 1948-09-02, arrives by ambulance; bed assignment Wing B, room 204.",
+      "spans": [
+        {
+          "start": 0,
+          "end": 14,
+          "text": "Harold Fiction",
+          "type": "name"
+        },
+        {
+          "start": 21,
+          "end": 31,
+          "text": "1948-09-02",
+          "type": "dob"
+        },
+        {
+          "start": 83,
+          "end": 86,
+          "text": "204",
+          "type": "room_number"
+        }
+      ]
+    },
+    {
+      "id": "phi_007",
+      "text": "Insurance card number 5590-0001-2233-4455 on the chart for Gloria Ficticia.",
+      "spans": [
+        {
+          "start": 22,
+          "end": 41,
+          "text": "5590-0001-2233-4455",
+          "type": "insurance_number"
+        },
+        {
+          "start": 59,
+          "end": 74,
+          "text": "Gloria Ficticia",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "id": "phi_008",
+      "text": "Gloria Ficticia reports dizziness; her SSN 221-33-4455 was verified at registration.",
+      "spans": [
+        {
+          "start": 0,
+          "end": 15,
+          "text": "Gloria Ficticia",
+          "type": "name"
+        },
+        {
+          "start": 43,
+          "end": 54,
+          "text": "221-33-4455",
+          "type": "ssn"
+        }
+      ]
+    },
+    {
+      "id": "phi_009",
+      "text": "Referral from 9 Riverside Plaza, Suite 3, Stonebridge; provider phone (555) 017-6644.",
+      "spans": [
+        {
+          "start": 14,
+          "end": 53,
+          "text": "9 Riverside Plaza, Suite 3, Stonebridge",
+          "type": "address"
+        },
+        {
+          "start": 70,
+          "end": 84,
+          "text": "(555) 017-6644",
+          "type": "phone"
+        }
+      ]
+    },
+    {
+      "id": "phi_010",
+      "text": "MRN 00077105, allergy to penicillin, DOB 12/01/1960, room 311.",
+      "spans": [
+        {
+          "start": 4,
+          "end": 12,
+          "text": "00077105",
+          "type": "mrn"
+        },
+        {
+          "start": 41,
+          "end": 51,
+          "text": "12/01/1960",
+          "type": "dob"
+        },
+        {
+          "start": 58,
+          "end": 61,
+          "text": "311",
+          "type": "room_number"
+        }
+      ]
+    },
+    {
+      "id": "phi_011",
+      "text": "Patient's next of kin: son, reachable at (555) 022-9081; SSN 654-09-8877 on the guarantor form.",
+      "spans": [
+        {
+          "start": 41,
+          "end": 55,
+          "text": "(555) 022-9081",
+          "type": "phone"
+        },
+        {
+          "start": 61,
+          "end": 72,
+          "text": "654-09-8877",
+          "type": "ssn"
+        }
+      ]
+    },
+    {
+      "id": "phi_012",
+      "text": "Harbor Light Mutual policy holder ID HLM-33120, group number 55201.",
+      "spans": [
+        {
+          "start": 37,
+          "end": 46,
+          "text": "HLM-33120",
+          "type": "payer_id"
+        },
+        {
+          "start": 61,
+          "end": 66,
+          "text": "55201",
+          "type": "group_number"
+        }
+      ]
+    },
+    {
+      "id": "phi_013",
+      "text": "Wendell Patten, DOB 1951-11-07, transferred from bed 12 of the east ward to room 118.",
+      "spans": [
+        {
+          "start": 0,
+          "end": 14,
+          "text": "Wendell Patten",
+          "type": "name"
+        },
+        {
+          "start": 20,
+          "end": 30,
+          "text": "1951-11-07",
+          "type": "dob"
+        },
+        {
+          "start": 53,
+          "end": 55,
+          "text": "12",
+          "type": "room_number"
+        },
+        {
+          "start": 81,
+          "end": 84,
+          "text": "118",
+          "type": "room_number"
+        }
+      ]
+    },
+    {
+      "id": "phi_014",
+      "text": "Emergency contact phone (555) 048-3310; the patient's own line is (555) 017-6644.",
+      "spans": [
+        {
+          "start": 24,
+          "end": 38,
+          "text": "(555) 048-3310",
+          "type": "phone"
+        },
+        {
+          "start": 66,
+          "end": 80,
+          "text": "(555) 017-6644",
+          "type": "phone"
+        }
+      ]
+    },
+    {
+      "id": "phi_015",
+      "text": "Patient Ruth Doefiction, DOB 1952-05-19, arrived at 09:40; MRN 00090552.",
+      "spans": [
+        {
+          "start": 8,
+          "end": 23,
+          "text": "Ruth Doefiction",
+          "type": "name"
+        },
+        {
+          "start": 29,
+          "end": 39,
+          "text": "1952-05-19",
+          "type": "dob"
+        },
+        {
+          "start": 63,
+          "end": 71,
+          "text": "00090552",
+          "type": "mrn"
+        }
+      ]
+    },
+    {
+      "id": "phi_016",
+      "text": "Billing account 4470-8812 linked to Cedar Point Health plan, payer ID CPH-71902.",
+      "spans": [
+        {
+          "start": 16,
+          "end": 25,
+          "text": "4470-8812",
+          "type": "account_number"
+        },
+        {
+          "start": 70,
+          "end": 79,
+          "text": "CPH-71902",
+          "type": "payer_id"
+        }
+      ]
+    },
+    {
+      "id": "phi_017",
+      "text": "Address on file: 77 Sallow Meadow Court, Lakeside, ST 04711; secondary address: c/o 12 Birch Row, Riverton.",
+      "spans": [
+        {
+          "start": 17,
+          "end": 59,
+          "text": "77 Sallow Meadow Court, Lakeside, ST 04711",
+          "type": "address"
+        },
+        {
+          "start": 80,
+          "end": 106,
+          "text": "c/o 12 Birch Row, Riverton",
+          "type": "address"
+        }
+      ]
+    },
+    {
+      "id": "phi_018",
+      "text": "Clarence Fiction, SSN 310-44-5566, insurance number 8812-3344-5566-7788, DOB 07/22/1946.",
+      "spans": [
+        {
+          "start": 0,
+          "end": 16,
+          "text": "Clarence Fiction",
+          "type": "name"
+        },
+        {
+          "start": 22,
+          "end": 33,
+          "text": "310-44-5566",
+          "type": "ssn"
+        },
+        {
+          "start": 52,
+          "end": 71,
+          "text": "8812-3344-5566-7788",
+          "type": "insurance_number"
+        },
+        {
+          "start": 77,
+          "end": 87,
+          "text": "07/22/1946",
+          "type": "dob"
+        }
+      ]
+    },
+    {
+      "id": "phi_019",
+      "text": "Nurse notes: Dorothy Patten, room 207, phone (555) 071-8834, group number 66310.",
+      "spans": [
+        {
+          "start": 13,
+          "end": 27,
+          "text": "Dorothy Patten",
+          "type": "name"
+        },
+        {
+          "start": 34,
+          "end": 37,
+          "text": "207",
+          "type": "room_number"
+        },
+        {
+          "start": 45,
+          "end": 59,
+          "text": "(555) 071-8834",
+          "type": "phone"
+        },
+        {
+          "start": 74,
+          "end": 79,
+          "text": "66310",
+          "type": "group_number"
+        }
+      ]
+    },
+    {
+      "id": "phi_020",
+      "text": "Transfer sheet: Earl Ficticia, MRN 00066120, from Wing A room 105; account 5521-0033.",
+      "spans": [
+        {
+          "start": 16,
+          "end": 29,
+          "text": "Earl Ficticia",
+          "type": "name"
+        },
+        {
+          "start": 35,
+          "end": 43,
+          "text": "00066120",
+          "type": "mrn"
+        },
+        {
+          "start": 62,
+          "end": 65,
+          "text": "105",
+          "type": "room_number"
+        },
+        {
+          "start": 75,
+          "end": 84,
+          "text": "5521-0033",
+          "type": "account_number"
+        }
+      ]
+    }
+  ]
+}
