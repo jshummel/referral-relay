@@ -235,6 +235,10 @@ class RetrievedChunk(BaseModel):
     text: str
     score: float
 
+    @property
+    def citation_key(self) -> str:  # FR-5.6
+        return f"kb:{self.doc_id}#{self.section}"
+
 
 # ---------------------------------------------------------------------------
 # FR-6: DraftLetter
