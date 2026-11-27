@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from enum import StrEnum
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 # ---------------------------------------------------------------------------
 # Shared provenance types
@@ -62,12 +63,91 @@ class Referral(BaseModel):
     expected_admit_date: date | None = None
 
 
+# Keys identifying an object as a provenance entry.
+_PROVENANCE_KEYS = ("source_span", "confidence")
+
+
+def _looks_like_provenance(obj: Any) -> bool:
+    return isinstance(obj, dict) and all(k in obj for k in _PROVENANCE_KEYS)
+
+
+def _clean_section(obj: Any, prefix: str, provenance: dict[str, Any]) -> Any:
+    """Move provenance objects embedded in record sections (D23) into the
+    flat provenance map and lift their `value` into the field."""
+    if isinstance(obj, dict):
+        out: dict[str, Any] = {}
+        for key, value in obj.items():
+            path = f"{prefix}.{key}" if prefix else str(key)
+            if _looks_like_provenance(value):
+                provenance.setdefault(path, value)
+                out[key] = value.get("value")
+            elif isinstance(value, (dict, list)):
+                out[key] = _clean_section(value, path, provenance)
+            else:
+                out[key] = value
+        return out
+    if isinstance(obj, list):
+        return [_clean_section(item, prefix, provenance) for item in obj]
+    return obj
+
+
+def _flatten_provenance(node: Any, prefix: str, out: dict[str, Any]) -> None:
+    """Flatten nested provenance maps (D23) to dotted-path keys."""
+    if not isinstance(node, dict):
+        return
+    for key, value in node.items():
+        path = f"{prefix}.{key}" if prefix else str(key)
+        if _looks_like_provenance(value):
+            out.setdefault(path, value)
+        elif isinstance(value, dict):
+            _flatten_provenance(value, path, out)
+
+
+_PATH_TOKEN_RE = re.compile(r"[a-z_0-9]+|\[\d+\]")
+
+
+def _walk(data: dict[str, Any], path: str) -> Any:
+    """Resolve a dotted/indexed field path against the record data."""
+    cur: Any = data
+    for token in _PATH_TOKEN_RE.findall(path):
+        if token.startswith("["):
+            idx = int(token[1:-1])
+            if not isinstance(cur, list) or idx >= len(cur):
+                return None
+            cur = cur[idx]
+        else:
+            if not isinstance(cur, dict) or token not in cur:
+                return None
+            cur = cur[token]
+    return cur
+
+
 class IntakeRecord(BaseModel):
     patient: Patient
     clinical: Clinical
     referral: Referral
     provenance: dict[str, ProvenanceField] = Field(default_factory=dict)
     missing_information: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _repair_nested_provenance(cls, data: Any) -> Any:
+        """D23: the extractor model sometimes nests provenance under section
+        keys or emits provenance objects as field values. Flatten those into
+        the flat dotted-path map; fill a missing `value` from the field.
+        Ground-truth JSON is already flat, so this is a no-op for gold data."""
+        if not isinstance(data, dict):
+            return data
+        provenance: dict[str, Any] = {}
+        repaired: dict[str, Any] = {}
+        for section in ("patient", "clinical", "referral"):
+            repaired[section] = _clean_section(data.get(section), section, provenance)
+        _flatten_provenance(data.get("provenance"), "", provenance)
+        for path, entry in provenance.items():
+            if isinstance(entry, dict) and "value" not in entry:
+                entry["value"] = _walk(repaired, path)
+        data = {**data, **repaired, "provenance": provenance}
+        return data
 
 
 # ---------------------------------------------------------------------------
