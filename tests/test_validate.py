@@ -22,7 +22,9 @@ SEEDED = load_seeded_error_cases()
 CLEAN = load_clean_cases()
 INCOMPLETE = load_incomplete_cases()
 
-FIELD_PATH_RE = re.compile(r"[a-z_]+(\.[a-z_0-9]+)+")
+# Non-capturing group: findall must return the full dotted path, not the
+# last segment (the Phase-3 version captured the group and only returned it).
+FIELD_PATH_RE = re.compile(r"[a-z_]+(?:\.[a-z_0-9]+)+")
 
 
 def make_record(**overrides) -> IntakeRecord:
@@ -199,12 +201,15 @@ def test_v4_admit_on_referral_date_ok():
     assert not any(i.code == "DATE_ORDER" for i in validated.issues)
 
 
-def test_v5_allergies_blank():
-    validated = validate(make_record(**{"clinical.allergies": []}), REF_DATE)
+@pytest.mark.parametrize("allergies", [[""], [" "]])
+def test_v5_allergies_blank_element(allergies):
+    validated = validate(make_record(**{"clinical.allergies": allergies}), REF_DATE)
     assert any(i.code == "ALLERGY_UNSTATED" for i in validated.issues)
 
 
-@pytest.mark.parametrize("allergies", [["none"], ["penicillin", "sulfa"]])
-def test_v5_allergies_stated_ok(allergies):
+@pytest.mark.parametrize("allergies", [[], ["none"], ["penicillin", "sulfa"]])
+def test_v5_allergies_ok(allergies):
+    # D19: an empty list is a valid state ("allergies not stated"); only
+    # blank elements are an error.
     validated = validate(make_record(**{"clinical.allergies": allergies}), REF_DATE)
     assert not any(i.code == "ALLERGY_UNSTATED" for i in validated.issues)
