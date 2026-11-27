@@ -67,10 +67,16 @@ CREATE TABLE IF NOT EXISTS audit (
 """
 
 
+def ensure_audit_schema(conn: sqlite3.Connection) -> None:
+    """Create the audit tables on an already-open connection if missing."""
+    conn.executescript(_SCHEMA)
+    conn.commit()
+
+
 def init_db(db_path: Path | str) -> sqlite3.Connection:
     """Open (and initialize) the SQLite database at `db_path`."""
     conn = sqlite3.connect(db_path)
-    conn.executescript(_SCHEMA)
+    ensure_audit_schema(conn)
     return conn
 
 
