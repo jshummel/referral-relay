@@ -27,7 +27,9 @@
         "frequency": "once daily"
       }
     ],
-    "allergies": []
+    "allergies": [
+      ""
+    ]
   },
   "referral": {
     "referring_provider": "Dr. Ida Wren, Cedar Hollow Clinic",

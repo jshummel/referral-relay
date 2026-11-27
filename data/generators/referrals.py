@@ -199,7 +199,8 @@ SEED_ERROR_CASES = [
                         "frequency": "as needed"}]}),
     ("err_007", "DATE_ORDER", "admit date before referral date",
      {"referral_date": "2026-11-01", "admit_date": "2026-10-20"}),
-    ("err_008", "ALLERGY_UNSTATED", "allergies blank", {"allergies": []}),
+    # D19 (element-level V-5): truly blank Allergies line, gold blank element.
+    ("err_008", "ALLERGY_UNSTATED", "allergies blank", {"allergies": [""]}),
 ]
 
 
