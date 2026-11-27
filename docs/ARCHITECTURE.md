@@ -1,7 +1,7 @@
 # Architecture
-<!-- Filled by bootstrap-project from ReferralRelay_SPEC.md v1.4 (2026-11-27).
-     Repo is pre-implementation: paths below are the planned layout (spec §7.4).
-     The spec is the source of truth; keep this a map, not a manual. -->
+<!-- Filled by bootstrap-project from ReferralRelay_SPEC.md v1.4 (2026-11-27),
+     refreshed after Phases 1-2 (2026-11-27). Spec is the source of truth; keep a map, not a manual.
+     Deviations from spec live in docs/DECISIONS.md (D14 port 8080, D15 R5 FHIR validation). -->
 
 ## Purpose and scope
 Reference implementation (explicitly not production): referral → prior-authorization pipeline.
@@ -30,12 +30,12 @@ Referral (PDF or FHIR R4 JSON)
 |---|---|---|---|
 | Ingest | `src/referralrelay/ingest.py` | PDF/FHIR ingestion, per-page text, SHA-256, typed errors | — |
 | Redact | `src/referralrelay/redact.py` | PHI masking to typed tokens, audit rows, residual rescan (blocks on hit) | ingest |
-| Extractor | `src/referralrelay/extract.py` | Pydantic AI agent → `IntakeRecord`, temp 0, 2 retries, per-field provenance | `llm.py` (chat :1234) |
+| Extractor | `src/referralrelay/extract.py` | Pydantic AI agent → `IntakeRecord`, temp 0, 2 retries, per-field provenance | `llm.py` (chat :8080, D14) |
 | Validate | `src/referralrelay/validate.py` | Rules V-1..V-6, template triage, route ready/review | `data/kb/icd10_subset.json` |
 | KB/retrieval | `src/referralrelay/kb.py` | Section chunking, 768-dim embeddings, ChromaDB, top-5 with `kb:{doc}#{section}` keys | embedding :8081, `data/kb/` |
 | Drafter | `src/referralrelay/letter.py` | Pydantic AI agent → `DraftLetter` + `claims[]`, inline citations, 1 revision round | `llm.py`, `kb.py` |
 | QA gate | `src/referralrelay/qa.py` | QA-1/QA-2/QA-3 deterministic checks; agents cannot override it | — |
-| Publish | `src/referralrelay/publish.py` | SQLite `records`, `letter.pdf` (fpdf2), FHIR bundle (validated before write) | fhir.resources |
+| Publish | `src/referralrelay/publish.py` | SQLite `records`, `letter.pdf` (fpdf2), FHIR bundle (validated before write — R5 package per D15) | fhir.resources 8.x |
 | Audit | `src/referralrelay/audit.py` | One row per model call / tool call / human decision | SQLite |
 | REST API | `src/referralrelay/api.py` | FastAPI endpoints FR-8.1–8.4, Pydantic responses | pipeline |
 | MCP server | `src/referralrelay/mcp_server.py` | FastMCP over stdio; read-only `search_policy`, `get_intake_record` | `kb.py`, publish |
@@ -60,7 +60,7 @@ Referral (PDF or FHIR R4 JSON)
 - `data/published/{doc_id}/`: `letter.pdf`, `bundle.json`.
 
 ## External integrations
-- `llama-server` (owner-managed, on PATH): chat :1234 (gemma-4-E4B QAT + MTP draft model,
+- `llama-server` (owner-managed, on PATH): chat :8080 (D14; spec said 1234) (gemma-4-E4B QAT + MTP draft model,
   text-only, no projector), embeddings :8081 (`--embeddings`, 768-dim). OpenAI-compatible endpoints.
   Launch commands in spec Appendix E; owner scripts in `launch/`. App code reads only URLs from `config/config.yaml`.
 - Dockerfile (NFR-8) for API + MCP; cloud notes in `docs/deploy.md`; no cloud deployment (C2).

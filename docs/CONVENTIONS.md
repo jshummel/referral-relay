@@ -1,6 +1,6 @@
 # Conventions
-<!-- Filled by bootstrap-project from ReferralRelay_SPEC.md v1.4 (2026-11-27).
-     Only rules a linter can't enforce; grounded in the spec (no code exists yet). -->
+<!-- Filled by bootstrap-project from ReferralRelay_SPEC.md v1.4 (2026-11-27), refreshed Phase 2.
+     Only rules a linter can't enforce; grounded in spec + observed code. -->
 
 ## Naming
 - Modules are lowercase single-responsibility files mirroring pipeline stages: `ingest.py`, `redact.py`, … (spec §7.4).
@@ -35,7 +35,8 @@
 
 ## Data generation
 - Seed 42 everywhere; regeneration must be byte-identical. Every generated artifact carries `SYNTHETIC: true`.
-- Regenerate, don't hand-edit: `data/generated/` is produced by `data/generators/`.
+- Regenerate, don't hand-edit: `data/generated/` is produced by `data/generators/` (`generate_all.py`, run from repo root).
+- Determinism gotchas (observed in Phase 2): PDFs need a pinned `creation_date`/`mod_date` (fpdf2 stamps the clock); dicts must be built in a stable key order; no wall-clock or randomness outside the seeded RNG.
 
 ## Reporting
 - Report measured values even when targets are missed; never adjust targets to fit results (NFR-5, §8.6).

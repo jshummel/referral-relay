@@ -31,3 +31,8 @@
 - Decision: D15 — FHIR validation via `fhir.resources` 8.x (R5, pydantic 2); R4 line (6.x) needs pydantic v1, incompatible with agent stack. Owner confirmed R5 validation.
 - State: **Phase 2 complete.** Open blocker for Phase 9: fhir.resources 8.x `MedicationRequest.medication` rejects all input forms under pydantic v2 — library bug, not a data issue.
 - Next: Phase 3 — test-first: failing tests for validators V-1..V-6, redaction patterns, QA-1..QA-3 in `tests/`.
+- Kit refresh (bootstrap-project re-run, 2026-11-27): AGENTS.md commands verified against reality
+  (uv sync, ruff src, bandit src all pass; pytest pending Phase 3; data regen byte-identical).
+  Layout section now marks existing vs planned. Docs refreshed: ARCHITECTURE (D14 port 8080,
+  D15 R5 FHIR validation), TESTING (tests/ and CI not yet created; 53 PHI spans), CONVENTIONS
+  (generator determinism gotchas). CI workflow confirmed absent from repo.
