@@ -57,3 +57,37 @@
 - Next: Phase 4 — FR-1 ingestion (PDF/FHIR, image-only routing, SHA-256) + FR-2 redaction
   (patterns, name context, audit_redactions rows, rescan) until redact/validate-adjacent tests pass;
   audit-row tests to be added with the SQLite store.
+
+## 2026-11-27 (Phase 4 complete)
+- Done: plan-then-implemented (docs/PLAN.md, owner approved both decisions).
+  FR-1: `src/referralrelay/ingest.py` — per-page pymupdf text, SHA-256 of raw
+  input, image-only routing (any text-less page, D18), typed IngestionError
+  (unparseable_pdf/unparseable_json/invalid_bundle/unsupported_type), FHIR
+  collection bundles mapped deterministically to the internal text
+  representation via structural validation only (D17 — fhir.resources 8.x is
+  R5 and rejects the R4 fixture bundles at Bundle level; re-verified
+  2026-11-27: `Composition.subject` ref-vs-list + `MedicationRequest.medication`
+  library bug). FR-2: `redact.py` real implementation — rules ssn, mrn (label),
+  dob (label-anchored: `DOB`/`born` + MM/DD/YYYY or ISO; admission-date ISO
+  dates never masked), email, phone, address, name (two-capitalized-words
+  heuristic; provider/payer/facility labels protected to next label/EOL;
+  `Patient:`/`Name:` label zone); FR-2.5 rescan blocks residual PHI; FR-2.4
+  spans carried on RedactedDoc. FR-11.7: `src/referralrelay/audit.py` — SQLite
+  `audit_redactions` (one row per span) + `audit` table (all 11 spec columns),
+  append-only by app discipline (F-10). Schemas additive: RedactionSpan,
+  RedactedDoc.spans, IngestedDoc, PageText, IngestRoute.
+  New tests: tests/test_ingest.py (78: 32 PDFs + 2 injections, 2 image-only,
+  2 FHIR bundles, sha256, typed errors, all-fixture redaction pass),
+  tests/test_audit.py (4: rows per span, coordinates, residual_phi decision,
+  log_event columns).
+- Verified: `ruff check src tests` clean, `bandit -r src -q` clean (B608 avoided
+  with a hard-coded literal INSERT), `pytest -q tests` → 71 failed / 155 passed;
+  all 71 failures in test_validate (62) + test_qa (9) — Phase 5/7 stubs,
+  behavioral assertions, as designed. Redact: 51/51 pass. Spot check ref_001:
+  patient name + DOB masked; facility, payer, provider, and
+  "Expected admission date" untouched.
+- Decisions: D17 (structural-only FHIR ingest; R5 model validation deferred to
+  Phase 9 gate), D18 (image-only = any text-less page, literal spec reading).
+- State: **Phase 4 complete** — ingestion and redaction pass on all fixtures.
+- Next: Phase 5 — FR-3 extractor agent + FR-4 validators (V-1..V-6) until
+  test_validate passes; extraction evaluation harness.

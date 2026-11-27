@@ -9,3 +9,5 @@
 - Phases 1 and 2 were implemented without the plan-then-implement skill (rule 2) — the spec's phase table is not a substitute for a written, approved plan in docs/PLAN.md. From Phase 3 onward, invoke the skill for any non-trivial change; do not let "the spec already says what to build" justify skipping the plan. (Owner flagged, 2026-11-27.)
 - Generated fixture layout is flat per area: data/generated/<area>/<ref_id>.pdf + <ref_id>_intake.json directly in the area dir — no per-ref subdirectories (broke conftest loader once, Phase 3).
 - `DraftLetter` requires `attempt`, `prompt_version`, `model_id` (no defaults); planted-letter fixtures carry only attempt — fill prompt_version/model_id when model-validating fixture JSON in tests.
+- Bandit B608 flags dynamic SQL even for `f"INSERT ... ({', '.join(COLS)})"` and plain string concatenation of a constant column tuple; the accepted form is a fully hard-coded literal INSERT statement.
+- `fhir.resources` 8.x has no top-level re-exports: `from fhir.resources import Bundle` is an ImportError; import from submodules (`fhir.resources.bundle`, `fhir.resources.patient`, ...).

@@ -43,3 +43,29 @@
   letter date deterministically at ingest (Phase 5); no `IntakeRecord` schema change.
 - Consequences: Phase 3 tests parse the date from the PDF text. If Phase 5 finds letters without
   a parseable date, V-1/V-4 skip (no false positives) and the gap is logged.
+
+## D17 — FHIR ingestion uses structural validation only; R5 model validation deferred to Phase 9 (2026-11-27)
+- Context: spec FR-1.4 says to parse FHIR bundles with `fhir.resources`, but the
+  fixture bundles are R4 and the installed `fhir-resources` 8.x is R5 (D15):
+  Bundle-level `model_validate` fails on `Composition.subject` (ref-vs-list) and
+  `MedicationRequest.medication` rejects every input form under pydantic v2
+  (documented library blocker). Verified 2026-11-27.
+- Decision (owner, Phase 4 plan): `ingest_fhir` does structural validation only
+  (Bundle/collection shape, entries have resourceType, at least one Patient,
+  Condition/Medication subject references resolve) plus a deterministic mapping
+  of Patient, Composition sections, Condition, MedicationStatement/
+  MedicationRequest, and AllergyIntolerance into the internal text
+  representation. Model-level validation stays with the Phase 9 publish gate
+  (FR-11.4), where the library blocker already lives.
+- Consequences: Phase 4 does not catch R4-shape errors that R5 models would
+  catch; that gate is Phase 9. No fhir-resources imports in `ingest.py`.
+
+## D18 — Image-only routing triggers on ANY page without a text layer (2026-11-27)
+- Context: spec FR-1.3: "If a PDF has no text layer on a page, mark the referral
+  `image_only_unsupported`". Read literally, a single text-less page routes the
+  whole referral.
+- Decision (owner, Phase 4 plan): literal reading — any page with an empty text
+  layer routes the referral to `image_only_unsupported`.
+- Consequences: a mixed document (some text pages) is routed to review even
+  though its text pages are usable. No fixture exercises the mixed case; revisit
+  only if real inputs demand per-page handling.
