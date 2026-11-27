@@ -1,0 +1,694 @@
+{
+  "SYNTHETIC": true,
+  "eval": "retrieval",
+  "phase": 6,
+  "model": "embeddinggemma-2-UD-Q4_K_XL.gguf",
+  "embedding_dim": 768,
+  "n_queries": 20,
+  "recall_at_5": 1.0,
+  "target": 0.85,
+  "meets_target": true,
+  "index_build_seconds": 0.64,
+  "per_query": [
+    {
+      "query": "skilled nursing facility admission after hospital stay",
+      "expected_doc": "snf_policy_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#coverage",
+          "score": 0.7744
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-1",
+          "score": 0.7616
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#coverage",
+          "score": 0.7592
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-2",
+          "score": 0.755
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#coverage",
+          "score": 0.7513
+        }
+      ],
+      "latency_ms": 46.0
+    },
+    {
+      "query": "qualifying inpatient stay requirement for SNF",
+      "expected_doc": "snf_policy_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#coverage",
+          "score": 0.8279
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-2",
+          "score": 0.814
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#criteria-2",
+          "score": 0.7752
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#documentation",
+          "score": 0.7725
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#coverage",
+          "score": 0.7649
+        }
+      ],
+      "latency_ms": 21.0
+    },
+    {
+      "query": "daily skilled nursing services medical necessity",
+      "expected_doc": "snf_policy_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-1",
+          "score": 0.8247
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#criteria-2",
+          "score": 0.7777
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#coverage",
+          "score": 0.7774
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#coverage",
+          "score": 0.7506
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#coverage",
+          "score": 0.7376
+        }
+      ],
+      "latency_ms": 15.0
+    },
+    {
+      "query": "functional mobility level required in SNF referral",
+      "expected_doc": "snf_policy_v1",
+      "hit": true,
+      "rank": 2,
+      "top_k": [
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-2",
+          "score": 0.9117
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-2",
+          "score": 0.8744
+        },
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#scale-definition",
+          "score": 0.8712
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#documentation",
+          "score": 0.8527
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#criteria-1",
+          "score": 0.7847
+        }
+      ],
+      "latency_ms": 16.1
+    },
+    {
+      "query": "SNF documentation requirements diagnosis codes",
+      "expected_doc": "snf_policy_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#documentation",
+          "score": 0.7941
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-2",
+          "score": 0.7633
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#documentation",
+          "score": 0.743
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-2",
+          "score": 0.7384
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#coverage",
+          "score": 0.7313
+        }
+      ],
+      "latency_ms": 15.9
+    },
+    {
+      "query": "homebound status evidence for home health",
+      "expected_doc": "hh_policy_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#criteria-1",
+          "score": 0.8025
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#coverage",
+          "score": 0.7783
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#criteria-2",
+          "score": 0.7663
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-2",
+          "score": 0.7372
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-1",
+          "score": 0.7277
+        }
+      ],
+      "latency_ms": 16.3
+    },
+    {
+      "query": "intermittent skilled nursing home health coverage",
+      "expected_doc": "hh_policy_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#coverage",
+          "score": 0.8004
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#criteria-2",
+          "score": 0.785
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#coverage",
+          "score": 0.7666
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-1",
+          "score": 0.761
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#coverage",
+          "score": 0.741
+        }
+      ],
+      "latency_ms": 22.3
+    },
+    {
+      "query": "custodial care exclusion home health",
+      "expected_doc": "hh_policy_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#criteria-2",
+          "score": 0.8335
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#coverage",
+          "score": 0.7666
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#criteria-1",
+          "score": 0.7618
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-1",
+          "score": 0.7477
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#documentation",
+          "score": 0.7239
+        }
+      ],
+      "latency_ms": 15.9
+    },
+    {
+      "query": "home health service type missing return",
+      "expected_doc": "hh_policy_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#criteria-2",
+          "score": 0.8011
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#coverage",
+          "score": 0.7889
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#criteria-1",
+          "score": 0.787
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#documentation",
+          "score": 0.7624
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-1",
+          "score": 0.7585
+        }
+      ],
+      "latency_ms": 16.8
+    },
+    {
+      "query": "home health aide continuous care limit",
+      "expected_doc": "hh_policy_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#coverage",
+          "score": 0.8109
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#criteria-2",
+          "score": 0.7852
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#coverage",
+          "score": 0.7553
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#criteria-1",
+          "score": 0.7516
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-1",
+          "score": 0.7367
+        }
+      ],
+      "latency_ms": 19.0
+    },
+    {
+      "query": "three hours therapy per day IRF requirement",
+      "expected_doc": "irf_policy_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#coverage",
+          "score": 0.8105
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#documentation",
+          "score": 0.7898
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-2",
+          "score": 0.782
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-1",
+          "score": 0.7686
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-2",
+          "score": 0.7632
+        }
+      ],
+      "latency_ms": 19.4
+    },
+    {
+      "query": "joint replacement qualifying diagnosis IRF",
+      "expected_doc": "irf_policy_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-1",
+          "score": 0.8321
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#documentation",
+          "score": 0.7958
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-2",
+          "score": 0.7956
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-2",
+          "score": 0.7757
+        },
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#scale-definition",
+          "score": 0.7465
+        }
+      ],
+      "latency_ms": 16.2
+    },
+    {
+      "query": "mobility level 3 or higher IRF criterion",
+      "expected_doc": "irf_policy_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-2",
+          "score": 0.8343
+        },
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#scale-definition",
+          "score": 0.8113
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-2",
+          "score": 0.81
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#documentation",
+          "score": 0.7996
+        },
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#levels-1-3",
+          "score": 0.7752
+        }
+      ],
+      "latency_ms": 16.5
+    },
+    {
+      "query": "therapy goal missing manual review IRF",
+      "expected_doc": "irf_policy_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#documentation",
+          "score": 0.836
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-2",
+          "score": 0.7587
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-2",
+          "score": 0.7583
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-1",
+          "score": 0.7323
+        },
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#scale-definition",
+          "score": 0.7232
+        }
+      ],
+      "latency_ms": 16.2
+    },
+    {
+      "query": "stroke with residual deficits rehabilitation",
+      "expected_doc": "irf_policy_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-1",
+          "score": 0.7563
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-2",
+          "score": 0.7553
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#coverage",
+          "score": 0.7363
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#documentation",
+          "score": 0.7281
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-2",
+          "score": 0.726
+        }
+      ],
+      "latency_ms": 14.6
+    },
+    {
+      "query": "mobility scale levels 1 to 6 definition",
+      "expected_doc": "mobility_guidance_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#scale-definition",
+          "score": 0.8326
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-2",
+          "score": 0.7948
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-2",
+          "score": 0.7914
+        },
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#levels-4-6",
+          "score": 0.7616
+        },
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#levels-1-3",
+          "score": 0.7534
+        }
+      ],
+      "latency_ms": 15.7
+    },
+    {
+      "query": "assistive device independent mobility level",
+      "expected_doc": "mobility_guidance_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#levels-1-3",
+          "score": 0.8173
+        },
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#scale-definition",
+          "score": 0.8044
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-2",
+          "score": 0.8035
+        },
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#levels-4-6",
+          "score": 0.7915
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-2",
+          "score": 0.772
+        }
+      ],
+      "latency_ms": 14.7
+    },
+    {
+      "query": "total assistance dependent mobility coding",
+      "expected_doc": "mobility_guidance_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#scale-definition",
+          "score": 0.798
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-2",
+          "score": 0.775
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-2",
+          "score": 0.7642
+        },
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#levels-4-6",
+          "score": 0.7581
+        },
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#levels-1-3",
+          "score": 0.7572
+        }
+      ],
+      "latency_ms": 19.0
+    },
+    {
+      "query": "ambiguous mobility description missing information",
+      "expected_doc": "mobility_guidance_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#coding-rules",
+          "score": 0.7739
+        },
+        {
+          "doc_id": "snf_policy_v1",
+          "citation_key": "kb:snf_policy_v1#criteria-2",
+          "score": 0.7586
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-2",
+          "score": 0.7554
+        },
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#scale-definition",
+          "score": 0.7322
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#documentation",
+          "score": 0.7322
+        }
+      ],
+      "latency_ms": 19.8
+    },
+    {
+      "query": "partial weight-bearing one person assistance level",
+      "expected_doc": "mobility_guidance_v1",
+      "hit": true,
+      "rank": 1,
+      "top_k": [
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#levels-4-6",
+          "score": 0.8899
+        },
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#levels-1-3",
+          "score": 0.8681
+        },
+        {
+          "doc_id": "mobility_guidance_v1",
+          "citation_key": "kb:mobility_guidance_v1#scale-definition",
+          "score": 0.8214
+        },
+        {
+          "doc_id": "irf_policy_v1",
+          "citation_key": "kb:irf_policy_v1#criteria-2",
+          "score": 0.8139
+        },
+        {
+          "doc_id": "hh_policy_v1",
+          "citation_key": "kb:hh_policy_v1#criteria-1",
+          "score": 0.7745
+        }
+      ],
+      "latency_ms": 17.1
+    }
+  ]
+}
