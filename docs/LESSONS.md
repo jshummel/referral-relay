@@ -21,3 +21,7 @@
 - Commits stayed local for a whole phase before the owner asked — push after each phase closeout (git push; repo is a normal force-push-free main).
 - The 4B drafter invents plausible values for fields whose only record content is a redaction token (e.g. name "Iris Doe" for `[PATIENT_NAME]`); deterministic QA (source resolution + verbatim) cannot catch value-level hallucinations — the deferred F-5 check exists precisely for this.
 - Real-model integration tests on this box cost 2–6 min each under load (Qwen 27B co-tenant); keep them skipif-gated and deselectable for the routine full check, but still run them once per phase for honest reporting.
+- Committing a doc note was over-eager: the owner wanted it local only. Confirm before committing/pushing anything that is not phase work — 'notate this' does not mean 'commit it'.
+- `run_pipeline` returning a terminal status is not enough: every terminal path must also `save_state(status=...)` — the early-return error-issue path skipped it, so a real REST run sat in `processing` forever (found via the §8.4 e2e test + its tmp DB audit trail).
+- Real-model e2e through the API: fixture `ref_001`'s admit date (2026-11-04) is in the past, so V-4 DATE_ORDER (referral_date defaults to today) routes it to review with no letter. Use `ref_002` (admit 2026-12-05) for the happy-path e2e.
+- FastMCP (mcp 1.x) returns list-typed tool results as one TextContent item per element; the structured payload is under `CallToolResult.structuredContent["result"]`, not `content[0].text`.

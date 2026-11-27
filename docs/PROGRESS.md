@@ -123,3 +123,20 @@
 - Commits: qa gate, drafter+prompt+tests, config/docs. Pushed.
 - State: **Phase 7 complete.**
 - Next: Phase 8 — FR-8 REST (FastAPI), FR-9 MCP server, FR-10 Streamlit review UI; §8.4 checks 4–5.
+
+## 2026-11-27 — Paused after Phase 7
+- Owner: stopping here for now; **Phase 8 (FR-8 REST, FR-9 MCP, FR-10 Streamlit review UI) continues in a new session.**
+- Resume point: plan-then-implement a Phase 8 plan in docs/PLAN.md, then build. Spec §8.4 checks 4–5 (REST + UI approve/reject) are the acceptance criteria.
+- Environment notes for the new session: chat :8080 + embedding :8081 must be running for the 2 real-model integration tests; D26 (600 s timeout) and D27 (demo will swap to a larger GPU chat model — config-only change) are recorded in DECISIONS.md.
+
+## 2026-11-27 — Phase 8 complete (FR-8 REST, FR-9 MCP, FR-10 review UI)
+- **Pipeline** `src/referralrelay/pipeline.py`: ingest → redact → extract → validate → (no error issues) → retrieve → draft → per-referral SQLite `referrals` table (status `processing → review|qa_failed|failed → published|rejected`), status + record/issues/letter/qa_report persisted on every terminal path (bug found via e2e: the error-issue early return originally skipped `save_state(status=...)`, leaving the doc in `processing` forever — regression test added).
+- **Publish** `src/referralrelay/publish.py`: FR-11.1/11.2 only (records table + `letter.pdf` via the Phase-7 renderer, fixed creation date NFR-2); FHIR bundle stays in Phase 9.
+- **REST** `src/referralrelay/api.py` (FastAPI, sync `TestClient`): `POST /referrals` 202 + background-thread pipeline (D31), `GET /referrals/{id}`, `GET /queue`, `POST .../decision` — approve only when letter ready + no error issues (else 409), reject requires a note; audit rows on all decisions; 409 on duplicate doc_id (D30).
+- **MCP** `src/referralrelay/mcp_server.py`: stdio, read-only `search_policy` + `get_intake_record` (published only), audit row per call with input/output hashes. Client test spawns the real stdio server via the `mcp` 1.30.0 client (D28: pinned `mcp<2` — installed 2.3.0 had renamed FastMCP).
+- **UI** `ui/app.py`: Streamlit, calls REST only (no DB import): queue list, record + issues + confidence, letter body with citations, QA results, approve/reject buttons with 409 feedback.
+- **§8.4 check 4 (real, ref_002):** `POST` 202 → poll → `review` → **letter passed QA on attempt 1 → approve 200 → `published/ref_002/letter.pdf` on disk** (80 s wall). Two fixes surfaced by real runs: (1) the pipeline status-persistence bug above; (2) **QA-2 now accepts spans/quotes verbatim in the redacted text** (new `redacted_text` param) — the model only ever sees redacted text, so citations of redacted fields are typed tokens (`[PATIENT_NAME]`) that never appear pre-redaction; the anti-hallucination property on real content is unchanged (2 new tests).
+- Decisions: D28 (mcp pin, owner), D29 (referral/letter status split + draft gated on no error issues, agent — ratify), D30 (409 duplicates, agent), D31 (background thread, agent).
+- Full check (§8.3 order, incl. real e2e): `ruff` clean, `bandit` clean, `pytest -q tests` → see below.
+- State: **Phase 8 complete.**
+- Next: Phase 9 — FR-11 FHIR bundle export, FR-12 report, Dockerfile + `docs/deploy.md` (NFR-8), AGENTS/LESSONS maintenance, final §8.4 run.

@@ -168,3 +168,42 @@
   become less load-bearing but stay as-is — harmless backstops, and re-running
   the evals (extraction accuracy, draft pass-attempt counts) after the swap
   is the honest way to re-measure.
+
+## D28 — MCP SDK pinned to 1.x (FastMCP) instead of the installed 2.3.0 (2026-11-27, owner)
+- Context: `mcp 2.3.0` was in the venv, where `FastMCP` was renamed to
+  `MCPServer`. Spec FR-9.1 names `FastMCP` (the canonical 1.x class).
+- Decision (owner): `pyproject.toml` pins `mcp>=1.17,<2`; uv downgraded to
+  1.30.0. Matches the spec letter and the more battle-tested API.
+
+## D29 — Referral/letter status split and draft gating (2026-11-27, agent — ratify)
+- Context: the spec uses "status" for both the referral (queue semantics)
+  and the letter (FR-8.4 "letter is ready"), and FR-4 says error-severity
+  issues "block automatic advancement" but FR-6 does not say to skip
+  drafting.
+- Decision (agent, Phase 8): referral statuses
+  `processing → review | qa_failed | failed → published | rejected`;
+  letter status derived from the QA report (`ready` = QA pass,
+  `qa_failed` otherwise). Drafting runs only when there are no
+  error-severity issues (error → straight to `review` with no letter).
+  "Ready" in FR-8.4 therefore means QA pass + no error issues, which
+  `publish.can_publish` enforces.
+- Consequences: a `review` referral may carry a ready letter (approvable)
+  or no letter (error issues — approve blocked). `qa_failed` referrals are
+  in the queue but never approvable. The UI shows the same gating.
+
+## D30 — Duplicate uploads rejected with 409 (2026-11-27, agent)
+- Context: spec FR-8.1 does not define duplicate-upload behavior.
+- Decision: `POST /referrals` returns 409 when the doc_id (filename stem)
+  already exists, so re-uploading never overwrites a processed referral.
+- Consequence: the check reads state before starting the pipeline; the
+  test polls to a terminal status before re-uploading to avoid a race
+  with the background thread.
+
+## D31 — Pipeline runs in a background thread; client polls (2026-11-27, agent)
+- Context: CPU extraction + drafting take minutes (Phase 5 measured ~57 s
+  extract alone). FR-8.1 only requires returning `doc_id` + status.
+- Decision: `POST /referrals` returns 202 immediately and runs the
+  pipeline on a daemon thread with its own SQLite connection; clients
+  poll `GET /referrals/{doc_id}`. Single-user PoC: no job queue.
+- Consequence: the real end-to-end REST test budgets 15 min and is
+  skipif-gated on both model servers.
