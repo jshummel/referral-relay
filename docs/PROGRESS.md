@@ -17,3 +17,10 @@
 - State: Initial commits `7603691` (spec + kit) and `c931f79` (scaffold + deps) pushed to origin/main (github.com/jshummel/referral-relay).
 - Next: `config/config.yaml` (spec §7.3 values), `src/referralrelay/schemas.py`, `launch/` scripts (spec Appendix E — spec says owner-provided; confirm with owner), then start both servers and pass §8.4 checks 1–2.
 - Open questions: nvidia-smi missing vs `--n-gpu-layers 999` — first launch will reveal; launch/ ownership (spec: owner-provided, but dir absent).
+
+## 2026-11-27 (Phase 1 complete)
+- Done: `config/config.yaml` (spec §7.3 values, llm port overridden to 8080 — D14), `src/referralrelay/schemas.py` (IntakeRecord, ValidatedRecord, RetrievedChunk, Claim/DraftLetter, QAReport + provenance types), owner-modified `launch/chat.sh` (port 8080, CPU-only, ctx 8192) and `launch/embedding.sh`.
+- Verified: §8.4 check 1 PASS — chat returns schema-valid JSON (Patient validated; ISO-8601 date required in prompt; ~5 s CPU latency per short call). §8.4 check 2 PASS — embeddings dim=768, finite, norm=1.000000.
+- State: **Phase 1 Foundation complete.** Servers running: chat :8080 (pid 26503), embedding :8081 (pid 26502). Owner's Qwen server untouched on :1234.
+- Next: Phase 2 — `data/generators/` produce all §7.5 datasets (seed 42, SYNTHETIC: true), committed under `data/generated/` and `data/kb/`.
+- Lessons: ruff I001 import-sort in new files (auto-fix); llama-server flag `--flash-attn on` accepted; `--chat-template-kwargs enable_thinking` deprecated on this build (owner set false); model returns non-ISO dates unless prompt mandates ISO 8601.

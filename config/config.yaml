@@ -1,0 +1,25 @@
+# Single config file per spec §7.3. Application code reads only these URLs.
+llm:
+  base_url: "http://127.0.0.1:8080/v1"   # spec says 1234; owner's launch script uses 8080 (see docs/DECISIONS.md)
+  model: "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf"
+  temperature: 1.0            # Gemma sampling defaults; see Appendix E
+  top_p: 0.95
+  top_k: 64
+  max_tokens: 2048
+  timeout_seconds: 120
+
+embeddings:
+  base_url: "http://127.0.0.1:8081/v1"
+  model: "embeddinggemma-2-UD-Q4_K_XL.gguf"
+  dimensions: 768
+
+pipeline:
+  redaction_rescan: true
+  retrieval_top_k: 5
+  revision_rounds: 1
+
+paths:
+  db: "data/referralrelay.sqlite"
+  chroma: "data/chroma"
+  published: "data/published"
+  kb: "data/kb"

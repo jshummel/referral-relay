@@ -15,3 +15,12 @@
   EmbeddingGemma 2 at native 768 dims (no MRL truncation in v1.0) · D13 gemma-4-E4B-it-qat
   text-only with MTP draft model.
 - Consequences: see spec §10 risk table; "never reduced" list in §9.
+
+## D14 — Chat server port: 8080, not spec's 1234 (2026-11-27)
+- Context: port 1234 on this host is occupied by the owner's long-running `llama-server`
+  (Dirk-Qwen3.8-27B) which must not be touched; GPU offload would OOM alongside it.
+- Decision: owner modified `launch/chat.sh` → port **8080**, `--n-gpu-layers 0` (full CPU),
+  `--ctx-size 8192`, `enable_thinking: false`. Embedding server unchanged (8081, GPU offload).
+- Consequences: `config/config.yaml` `llm.base_url` = http://127.0.0.1:8080/v1. Spec §7.3/§8.4
+  still say 1234 — spec not edited (source of truth stays with owner). CPU inference ≈ 5 s per
+  short structured call; acceptable for a reference implementation.
