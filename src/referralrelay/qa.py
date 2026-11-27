@@ -1,14 +1,22 @@
-"""FR-7 deterministic QA gate.
+"""FR-7 deterministic QA gate (spec §5.8, §8.5).
 
-STUB (Phase 3, test-first): always passes, no failures. Replaced by the real
-implementation in Phase 7 (spec §9). The stub exists so that
-tests/test_qa.py fails on behavioral assertions rather than ImportError
-(owner-approved, Phase 3 plan).
+Three checks, run after every drafting attempt:
+
+- QA-1 Trace: every claim has at least one source, and every source
+  resolves to an existing intake field path or KB citation key.
+- QA-2 Verbatim: every provenance `source_span`, and every double-quoted
+  evidence quote in a claim, appears verbatim in the source text after
+  whitespace normalization.
+- QA-3 Required sections: all five FR-6.2 sections present, in order.
 """
 
 from __future__ import annotations
 
-from referralrelay.schemas import DraftLetter, IntakeRecord, ProvenanceField, QAReport
+import json
+import re
+
+from referralrelay.llm import ROOT
+from referralrelay.schemas import DraftLetter, IntakeRecord, ProvenanceField, QAFailure, QAReport
 
 # FR-6.2 required sections, in order.
 REQUIRED_SECTIONS = (
@@ -18,6 +26,122 @@ REQUIRED_SECTIONS = (
     "Requested Setting",
     "Closing",
 )
+
+_SECTION_INDEX_PATH = ROOT / "data" / "kb" / "section_index.json"
+_PATH_TOKEN_RE = re.compile(r"[a-z_0-9]+|\[\d+\]")
+_QUOTE_RE = re.compile(r'"([^"]+)"')
+
+
+def _normalize_whitespace(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
+# ---------------------------------------------------------------------------
+# QA-1: trace
+# ---------------------------------------------------------------------------
+
+
+def _section_index() -> dict[str, list[str]]:
+    return json.loads(_SECTION_INDEX_PATH.read_text(encoding="utf-8"))["index"]
+
+
+def _field_path_exists(record: IntakeRecord, path: str) -> bool:
+    """Structural existence: every path token resolves against the record
+    data (dict key or list index). A legitimately null leaf still counts —
+    absence of the key itself is the failure mode QA-1 catches."""
+    cur: object = record.model_dump()
+    for token in _PATH_TOKEN_RE.findall(path):
+        if token.startswith("["):
+            idx = int(token[1:-1])
+            if not isinstance(cur, list) or idx >= len(cur):
+                return False
+            cur = cur[idx]
+        elif isinstance(cur, dict) and token in cur:
+            cur = cur[token]
+        else:
+            return False
+    return True
+
+
+def _citation_key_resolves(key: str) -> bool:
+    """`kb:{doc_id}#{section}` must point at a real KB doc and section."""
+    if not key.startswith("kb:"):
+        return False
+    doc_id, sep, section = key[3:].partition("#")
+    return bool(sep) and section in _section_index().get(doc_id, [])
+
+
+def _qa1_failures(letter: DraftLetter, record: IntakeRecord) -> list[QAFailure]:
+    failures = []
+    for i, claim in enumerate(letter.claims):
+        if not claim.sources:
+            failures.append(QAFailure(check="QA-1", target=f"claim[{i}]", reason="claim has no sources"))
+        for source in claim.sources:
+            if source.startswith("kb:"):
+                if not _citation_key_resolves(source):
+                    failures.append(
+                        QAFailure(check="QA-1", target=f"claim[{i}]", reason=f"KB citation key does not resolve: {source}")
+                    )
+            elif not _field_path_exists(record, source):
+                failures.append(
+                    QAFailure(check="QA-1", target=f"claim[{i}]", reason=f"source does not resolve to an intake field path: {source}")
+                )
+    return failures
+
+
+# ---------------------------------------------------------------------------
+# QA-2: verbatim
+# ---------------------------------------------------------------------------
+
+
+def _qa2_failures(
+    letter: DraftLetter,
+    source_text: str,
+    provenance: dict[str, ProvenanceField],
+) -> list[QAFailure]:
+    failures = []
+    normalized_source = _normalize_whitespace(source_text)
+    for path, entry in provenance.items():
+        if not entry.source_span:
+            continue
+        if _normalize_whitespace(entry.source_span) not in normalized_source:
+            failures.append(
+                QAFailure(check="QA-2", target=path, reason=f"provenance span not in source text: {entry.source_span!r}")
+            )
+    for i, claim in enumerate(letter.claims):
+        for quote in _QUOTE_RE.findall(claim.text):
+            if _normalize_whitespace(quote) not in normalized_source:
+                failures.append(
+                    QAFailure(check="QA-2", target=f"claim[{i}]", reason=f"evidence quote not verbatim in source text: {quote!r}")
+                )
+    return failures
+
+
+# ---------------------------------------------------------------------------
+# QA-3: required sections present, in order
+# ---------------------------------------------------------------------------
+
+
+def _qa3_failures(letter: DraftLetter) -> list[QAFailure]:
+    failures = []
+    positions = {}
+    for name in REQUIRED_SECTIONS:
+        match = re.search(rf"^## {re.escape(name)}\s*$", letter.body_markdown, re.MULTILINE)
+        if match:
+            positions[name] = match.start()
+        else:
+            failures.append(QAFailure(check="QA-3", target=name, reason="missing_section"))
+    ordered = [name for name in REQUIRED_SECTIONS if name in positions]
+    if ordered and [positions[name] for name in ordered] != sorted(positions[name] for name in ordered):
+        failures.append(
+            QAFailure(check="QA-3", target=",".join(ordered), reason="sections_out_of_order")
+        )
+    return failures
+
+
+# ---------------------------------------------------------------------------
+# Gate
+# ---------------------------------------------------------------------------
 
 
 def run_qa(
@@ -36,6 +160,10 @@ def run_qa(
         provenance: provenance under test; defaults to record.provenance.
             Planted-letter fixtures carry their own, tampered provenance.
     """
-    del letter, record, source_text, provenance
-    # STUB: no checks implemented yet (Phase 7).
-    return QAReport(status="pass", failures=[])
+    provenance = provenance if provenance is not None else record.provenance
+    failures = (
+        _qa1_failures(letter, record)
+        + _qa2_failures(letter, source_text, provenance)
+        + _qa3_failures(letter)
+    )
+    return QAReport(status="qa_failed" if failures else "pass", failures=failures)
