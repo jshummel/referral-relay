@@ -1,0 +1,195 @@
+"""FastAPI REST API (FR-8).
+
+- `POST /referrals`          — upload a PDF or FHIR JSON; starts the
+  pipeline in a background thread; 202 {doc_id, status: "processing"}.
+- `GET /referrals/{doc_id}`  — full stored state (FR-8.2).
+- `GET /queue`               — review/qa_failed referrals, oldest first (FR-8.3).
+- `POST /referrals/{doc_id}/decision` — approve/reject (FR-8.4): approve is
+  allowed only when the letter is ready and no error issues remain; both
+  decisions write an audit row; approve triggers publish.
+
+The pipeline runs on a daemon thread (CPU inference takes minutes; the
+client polls via FR-8.2). Each thread opens its own SQLite connection.
+"""
+
+from __future__ import annotations
+
+import os
+import sqlite3
+import tempfile
+import threading
+from pathlib import Path
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from pydantic import BaseModel
+
+from referralrelay import audit, pipeline, publish
+from referralrelay.llm import ROOT, load_config
+
+PDF_MAGIC = b"%PDF"
+
+
+# ---------------------------------------------------------------------------
+# Response models
+# ---------------------------------------------------------------------------
+
+
+class UploadResponse(BaseModel):
+    doc_id: str
+    status: str
+
+
+class ReferralDetail(BaseModel):
+    doc_id: str
+    status: str
+    created_at: str | None = None
+    updated_at: str | None = None
+    source_type: str | None = None
+    sha256: str | None = None
+    ingested: dict | None = None
+    record: dict | None = None
+    issues: list[dict] | None = None
+    letter: dict | None = None
+    qa_report: dict | None = None
+    error: str | None = None
+
+
+class QueueItem(BaseModel):
+    doc_id: str
+    status: str
+    created_at: str | None = None
+    letter_ready: bool
+
+
+class DecisionRequest(BaseModel):
+    decision: str  # "approve" | "reject"
+    reviewer_note: str | None = None
+
+
+class DecisionResponse(BaseModel):
+    doc_id: str
+    status: str
+
+
+# ---------------------------------------------------------------------------
+# App factory
+# ---------------------------------------------------------------------------
+
+
+def create_app(
+    db_path: Path | None = None,
+    published_dir: Path | None = None,
+    run_pipeline_fn=None,
+) -> FastAPI:
+    db_path = db_path or ROOT / load_config()["paths"]["db"]
+    published_dir = published_dir or ROOT / load_config()["paths"]["published"]
+    run_pipeline_fn = run_pipeline_fn or pipeline.run_pipeline
+    app = FastAPI(title="ReferralRelay", version="0.1.0")
+
+    def conn() -> sqlite3.Connection:
+        c = audit.init_db(db_path)
+        pipeline.init_pipeline_tables(c)
+        publish.init_publish_tables(c)
+        return c
+
+    def _run_background(source_path: Path, doc_id: str) -> None:
+        c = conn()
+        try:
+            run_pipeline_fn(source_path, doc_id=doc_id, conn=c, run_id=doc_id)
+        finally:
+            c.close()
+
+    @app.post("/referrals", response_model=UploadResponse, status_code=202)
+    async def post_referrals(file: UploadFile = File(...)) -> UploadResponse:  # noqa: B008
+        content = await file.read()
+        filename = file.filename or "upload"
+        suffix = ".pdf" if (filename.lower().endswith(".pdf") or content[:4] == PDF_MAGIC) else ".json"
+        doc_id = Path(filename).stem or "referral"
+        c = conn()
+        try:
+            if pipeline.load_state(c, doc_id) is not None:
+                raise HTTPException(409, f"doc_id already exists: {doc_id}")
+        finally:
+            c.close()
+        fd, tmp_name = tempfile.mkstemp(suffix=suffix, prefix=f"{doc_id}_")
+        with os.fdopen(fd, "wb") as f:
+            f.write(content)
+        threading.Thread(
+            target=_run_background, args=(Path(tmp_name), doc_id), daemon=True
+        ).start()
+        return UploadResponse(doc_id=doc_id, status=pipeline.STATUS_PROCESSING)
+
+    @app.get("/referrals/{doc_id}", response_model=ReferralDetail)
+    def get_referral(doc_id: str) -> ReferralDetail:
+        c = conn()
+        try:
+            state = pipeline.load_state(c, doc_id)
+        finally:
+            c.close()
+        if state is None:
+            raise HTTPException(404, f"unknown doc_id: {doc_id}")
+        return ReferralDetail(**state)
+
+    @app.get("/queue", response_model=list[QueueItem])
+    def get_queue() -> list[QueueItem]:
+        c = conn()
+        try:
+            rows = pipeline.list_queue(c)
+        finally:
+            c.close()
+        return [
+            QueueItem(
+                doc_id=r["doc_id"],
+                status=r["status"],
+                created_at=r["created_at"],
+                letter_ready=(r.get("qa_report") or {}).get("status") == "pass",
+            )
+            for r in rows
+        ]
+
+    @app.post("/referrals/{doc_id}/decision", response_model=DecisionResponse)
+    def post_decision(doc_id: str, body: DecisionRequest) -> DecisionResponse:
+        if body.decision not in ("approve", "reject"):
+            raise HTTPException(422, "decision must be 'approve' or 'reject'")
+        if body.decision == "reject" and not (body.reviewer_note or "").strip():
+            raise HTTPException(422, "reject requires a reviewer_note")
+        c = conn()
+        try:
+            state = pipeline.load_state(c, doc_id)
+            if state is None:
+                raise HTTPException(404, f"unknown doc_id: {doc_id}")
+            if state["status"] not in pipeline.QUEUE_STATUSES:
+                raise HTTPException(
+                    409, f"referral is not awaiting a decision (status={state['status']})"
+                )
+            if body.decision == "approve":
+                ok, reason = publish.can_publish(state)
+                if not ok:
+                    raise HTTPException(409, f"cannot approve: {reason}")
+                status = pipeline.STATUS_PUBLISHED
+            else:
+                status = pipeline.STATUS_REJECTED
+            audit.log_event(
+                c, doc_id, "decision",
+                decision={"decision": body.decision, "reviewer_note": body.reviewer_note},
+            )
+            pipeline.save_state(c, doc_id, status=status)
+            if body.decision == "approve":
+                publish.publish(c, doc_id, published_dir=published_dir)
+        finally:
+            c.close()
+        return DecisionResponse(doc_id=doc_id, status=status)
+
+    return app
+
+
+def app_for_config() -> FastAPI:
+    return create_app()
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    cfg = load_config()
+    uvicorn.run(app_for_config(), host=cfg.get("api", {}).get("host", "127.0.0.1"),
+                port=cfg.get("api", {}).get("port", 8000))
