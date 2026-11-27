@@ -91,3 +91,15 @@
 - State: **Phase 4 complete** — ingestion and redaction pass on all fixtures.
 - Next: Phase 5 — FR-3 extractor agent + FR-4 validators (V-1..V-6) until
   test_validate passes; extraction evaluation harness.
+
+## 2026-11-27 — Phase 5 complete (extraction + validation, FR-3/FR-4)
+- **Extraction eval (seed 42 gold, 20 clean referrals): field_level_accuracy 0.981 (target ≥ 0.85 — beat), icd10_exact_match 1.000 (target ≥ 0.90 — beat). Latency mean 57 s / median 53 s, CPU inference.** Full per-referral breakdown + every miss in `evals/extraction_results.json` (NFR-5/NFR-7). Prompt version `extract_v5`.
+- **FR-3 extractor** `src/referralrelay/extract.py`: Pydantic AI V2 `Agent(OpenAIChatModel, output_type=IntakeRecord, temperature 0.0, retries={"output": 2})` on the local llama-server; document between `<<<DOCUMENT_START>>>`/`<<<DOCUMENT_END>>>` (FR-3.3); provenance per field with deterministic page attribution (FR-3.4); deterministic backfill of `missing_information` (D25) and name-token recovery. Injection detection `detect_injections()` flags inj_001/002 patterns on raw text; model only ever sees redacted text.
+- **FR-4 validation** `src/referralrelay/validate.py`: real V-1..V-6 (V-5 element-level per D19, 12-path required list per D20) + triage by requested_setting. All 76 validate tests pass; 8 seeded errors detected with correct codes, 20 clean referrals route ready with zero issues, 4 incomplete list the exact gold missing fields.
+- **Data:** err_008 regenerated with a blank `Allergies:` line / gold `allergies: [""]` (D19); only seeded_errors artifacts changed (md5-verified), two consecutive generator runs byte-identical (NFR-2).
+- **Schema:** `IntakeRecord` gained a lenient `mode="before"` repair validator for the 4B model's nested-provenance habits (D23 — flagged for owner ratification); gold JSON unaffected (no-op on flat data).
+- **New tests:** `tests/test_extract.py` (8: injection detection, page attribution, agent config contract per FR-3.1/3.2, one real-model ref_001 integration test, skipif server down).
+- Decisions: D19 (V-5 element-level, owner), D20 (V-6 12 paths, owner), D21 (redacted-field policy, owner), D22 (tool path + retries, owner), D23 (provenance repair validator, agent — ratify), D24 (prompt version = filename, agent), D25 (deterministic missing_information backfill, agent — ratify).
+- **Full check: `ruff check src tests` clean, `bandit -r src -q` clean, `pytest -q tests` → 227 passed, 9 failed — all 9 are the Phase-7 test_qa stubs (by design).**
+- State: **Phase 5 complete.**
+- Next: Phase 6 — FR-5 retrieval (ChromaDB + EmbeddingGemma), Recall@5 on 20 gold queries.

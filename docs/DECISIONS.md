@@ -69,3 +69,80 @@
 - Consequences: a mixed document (some text pages) is routed to review even
   though its text pages are usable. No fixture exercises the mixed case; revisit
   only if real inputs demand per-page handling.
+
+## D19 — V-5 is element-level: a blank element is an error; an empty list is valid (2026-11-27)
+- Context: spec V-5 says allergies must "contain names or the explicit value
+  none, never blank." 7 of the 20 clean gold referrals have `allergies: []`
+  (letters say "Allergies: allergies not stated"), so a list-level reading
+  (empty list = error) contradicts the committed ground truth that
+  `test_clean_referral_has_no_issues` requires to pass.
+- Decision (owner, Phase 5 plan): element-level — a blank/whitespace-only
+  element (`[""]`) → ALLERGY_UNSTATED error; `[]` is a valid clean state.
+  Seeded err_008 regenerates with a truly blank `Allergies:` line and gold
+  `allergies: [""]`; the unit test now uses `[""]`/`[" "]`.
+- Consequences: `clinical.allergies` drops out of the V-6 required list (D20,
+  12 paths). The 7 clean `[]` golds are untouched.
+
+## D20 — V-6 required-field list is 12 paths; empty required fields must be self-reported (2026-11-27)
+- Decision (owner, Phase 5 plan): required = patient.name/dob/age/sex,
+  clinical.chief_complaint/diagnoses/functional_mobility,
+  referral.referring_provider/urgency/requested_setting/payer/
+  expected_admit_date (verified against every gold). `clinical.allergies` is
+  not required (D19). V-6 emits MISSING_REQUIRED only for required fields
+  with no value that are not already listed in `missing_information`.
+- Consequences: the extractor's `missing_information` is the self-report; the
+  validator is the backstop. Phase 5 additionally backfills `missing_information`
+  deterministically in `extract.py` (see D25).
+
+## D21 — Redacted-field policy: tokens in string fields, null + missing for typed fields (2026-11-27)
+- Decision (owner, Phase 5 plan): `patient.name` keeps the `[PATIENT_NAME]`
+  token (string field); `patient.dob` cannot hold a token, so it is null and
+  goes in `missing_information`. Page numbers are attributed deterministically
+  by locating each source_span in the per-page text (FR-3.4).
+- Consequences: gold DOB values are unreachable by the model by design; the
+  extraction eval excludes name/dob from accuracy and asserts the token/null
+  contract instead.
+
+## D22 — Structured output via the OpenAI-compatible tool path; retries={"output": 2} (2026-11-27)
+- Decision (owner, Phase 5 plan): pydantic-ai V2 `Agent(OpenAIChatModel,
+  output_type=IntakeRecord, model_settings={"temperature": 0.0},
+  retries={"output": 2})` on the local llama-server. Verified during design:
+  the model called the output tool and a validation-retry round-trip worked.
+  JSON mode remains the documented fallback (spec §10) if the tool path proves
+  unreliable on the corpus.
+- Consequences: N/A — FR-3.1/FR-3.2 as written.
+
+## D23 — IntakeRecord gains a lenient before-validator that repairs nested provenance (2026-11-27, agent — ratify)
+- Context: during implementation the 4B model intermittently nested provenance
+  under section keys (`provenance["referral"]["urgency"]`) or emitted a
+  provenance object as a field value (`referral.urgency = {value, confidence,
+  source_span, page}`), failing strict IntakeRecord validation more often than
+  the 2-retry budget could absorb.
+- Decision (agent, Phase 5 step 4): a `mode="before"` validator flattens those
+  shapes into the flat dotted-path provenance map and lifts embedded `value`s
+  into the fields; a missing `value` is filled from the field itself.
+  Ground-truth JSON is already flat, so the validator is a no-op for golds.
+- Consequences: `output_type` stays `IntakeRecord` (FR-3.1); the flat
+  dotted-path contract is preserved downstream. This is an additive schema
+  change — flagged for owner ratification per the ask-first rule.
+
+## D24 — Prompt version is the file name; dev iterations land as the current version (2026-11-27, agent)
+- Decision (agent, Phase 5 step 4): prompt iterations during pre-eval tuning
+  (medication field splitting, requested_setting hint, diagnoses/urgency/
+  referring_provider rules, fuller example) landed by renaming the file
+  (extract_v1 → v4); `llm.PROMPT_VERSIONS` points at the current stem and
+  that stem is what goes in the audit log (NFR-2). Only the final tuned prompt
+  is kept in the tree.
+- Consequences: audit rows from the tuning runs are not reproducible by file;
+  acceptable because those runs produced no committed artifacts.
+
+## D25 — missing_information is backfilled deterministically in extract.py (2026-11-27, agent — ratify)
+- Context: on real runs the model set `patient.dob` to null (correct) but
+  sometimes omitted it from `missing_information`, violating FR-3.5 and
+  flaking the integration test.
+- Decision (agent, Phase 5 step 5): after the agent returns, `extract()` adds
+  every required field with no value (shared helper
+  `validate.required_fields_missing`) to `missing_information` if absent.
+- Consequences: the missing-information contract no longer depends on model
+  compliance; the validator's V-6 remains the backstop for any downstream
+  mutation. The model's self-report is still trusted when present.
