@@ -1,0 +1,13 @@
+# Progress log (append-only, newest at bottom)
+
+## YYYY-MM-DD
+- Done: 
+- State: 
+- Next: 
+- Open questions: 
+
+## 2026-11-27
+- Done: Kit bootstrapped (bootstrap-project). AGENTS.md set to CONFIGURED; commands transcribed from spec §7.3/§8.3 and marked unverified (no code yet). Filled docs/ARCHITECTURE, CONVENTIONS, TESTING, SECURITY, DECISIONS (D1–D13 ported from spec Appendix C). Added `.gitignore` per spec §7.4 (models/, .venv/, data/chroma/, data/published/). Verified host tools: uv 0.10.9, python3.12 3.12.16, `llama-server` on PATH (owner build), docker 29.10.1, no nvidia-smi.
+- State: Pre-implementation — Phase 1 of 9 (spec §9). Git repo has no commits. Models in place: chat gemma-4-E4B QAT + MTP draft (models/llm/), EmbeddingGemma-2-UD (models/embedding/); E2B variant + projectors present but unused in v1.0.
+- Next: Phase 1 Foundation — pyproject + `uv sync`, `config/config.yaml`, `schemas.py`, `launch/` scripts; verify chat :1234 and embedding :8081 respond (spec §8.4 checks 1–2).
+- Open questions: `nvidia-smi` missing though launch uses `--n-gpu-layers 999` (GPU visible to llama.cpp?); spec layout says `SPEC.md` but file is `ReferralRelay_SPEC.md`; README.md + AGENT_LOG.md not yet created (Phase 1/9 deliverables).
