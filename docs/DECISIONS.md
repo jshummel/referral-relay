@@ -34,3 +34,12 @@
 - Consequences: bundles are written as R4-style content; the validation target in Phase 9
   is "passes fhir.resources 8.x (R5) validation". If R5 rejects valid R4 field shapes,
   the generator adjusts to the R5 models and the deviation is noted in the eval report.
+
+## D16 — `validate()` takes an explicit `referral_date` parameter (2026-11-27)
+- Context: V-1 (DOB vs stated age) and V-4 (admit date on/after referral date) need a
+  reference date, but `IntakeRecord` has no referral-date field (spec §3/§5 under-specified).
+  Every generated letter carries a "Date: YYYY-MM-DD" line (verified across all fixtures).
+- Decision (owner, Phase 3 plan): `validate(record, referral_date)` — the pipeline parses the
+  letter date deterministically at ingest (Phase 5); no `IntakeRecord` schema change.
+- Consequences: Phase 3 tests parse the date from the PDF text. If Phase 5 finds letters without
+  a parseable date, V-1/V-4 skip (no false positives) and the gap is logged.

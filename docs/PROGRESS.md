@@ -36,3 +36,24 @@
   Layout section now marks existing vs planned. Docs refreshed: ARCHITECTURE (D14 port 8080,
   D15 R5 FHIR validation), TESTING (tests/ and CI not yet created; 53 PHI spans), CONVENTIONS
   (generator determinism gotchas). CI workflow confirmed absent from repo.
+
+## 2026-11-27 (Phase 3 complete)
+- Done: plan-then-implement used for the first time (plan in docs/PLAN.md, owner approved 3 design
+  decisions). `tests/` created: conftest loaders + test_fixtures (6 pass), test_validate (V-1..V-6
+  on 8 seeded errors, exact missing_information on 4 incomplete, no-issues on 20 clean, triage
+  table), test_redact (36 required-type spans from phi_spans.json, FR-2.2 name-context, FR-2.5
+  rescan block via monkeypatched mask), test_qa (QA-1/QA-2 on 4 planted letters vs
+  expected_failures.json, QA-3 missing/out-of-order, clean letter passes). Baseline STUBs added for
+  validate/redact/qa so tests fail on assertions, not ImportError (owner-approved). `RedactedDoc`
+  model added to schemas.py (additive, spec FR-2 output).
+- Verified: `ruff check src tests` clean, `bandit -r src -q` clean, `pytest -q tests` →
+  119 failed / 25 passed, 0 errors; spot-checked that failures are behavioral (e.g.
+  "err_001: expected issue code DOB_AGE_MISMATCH", "phi_001: PHI span '123-45-6789' (ssn) survived",
+  "planted_003: expected QA-2 failure but gate passed").
+- Commits: 9bbdc37 validate tests, 4c479c7 redact tests, 9401411 qa tests (plus docs commit c9052db).
+- Decisions: D16 — validate(record, referral_date); letter date parsed from "Date:" line at ingest,
+  no IntakeRecord schema change.
+- State: **Phase 3 complete** — tests exist and fail for the right reasons.
+- Next: Phase 4 — FR-1 ingestion (PDF/FHIR, image-only routing, SHA-256) + FR-2 redaction
+  (patterns, name context, audit_redactions rows, rescan) until redact/validate-adjacent tests pass;
+  audit-row tests to be added with the SQLite store.
