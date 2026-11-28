@@ -52,6 +52,25 @@ def test_redaction_count_matches_spans(snippet):
     assert result.redaction_count == len(snippet.spans)
 
 
+EXTENDED_TYPES = {"account_number", "payer_id", "group_number",
+                  "room_number", "insurance_number"}
+
+
+@pytest.mark.parametrize("snippet", [s for s in SNIPPETS
+                                     if any(sp["type"] in EXTENDED_TYPES
+                                            for sp in s.spans)],
+                         ids=[s.id for s in SNIPPETS
+                              if any(sp["type"] in EXTENDED_TYPES for sp in s.spans)])
+def test_extended_labeled_spans_detected(snippet):
+    """Phase-9 regression: the extended label-set types were measured-only
+    misses (eval recall 0.679 vs 0.95 target); label rules now cover them."""
+    result = redact_text(snippet.text, doc_id=snippet.id)
+    detected = {(s.start, s.end, s.phi_type) for s in result.spans}
+    for span in snippet.spans:
+        assert (span["start"], span["end"], span["type"]) in detected, (
+            f"{snippet.id}: {span['type']} span {span['text']!r} not detected")
+
+
 def test_patient_name_after_provider_label_is_not_redacted():
     text = (
         "Referring Provider: Dr. Ada Patten, Meadowbrook Family Medicine. "
@@ -67,6 +86,37 @@ def test_physician_name_not_redacted():
     result = redact_text("Physician: James Roe, board certified.")
     assert "James Roe" in result.redacted_text
     assert "[PATIENT_NAME]" not in result.redacted_text
+
+
+def test_patient_label_name_spans_exact_name():
+    """Regression: the general name rule used to match "Patient Mary" at
+    offset 0 and the overlap dedup then dropped the label rule's correct
+    "Mary Example" span, leaking the last name."""
+    text = "Patient Mary Example, SSN 123-45-6789, DOB 03/14/1955."
+    result = redact_text(text)
+    name_spans = [s for s in result.spans if s.phi_type == "name"]
+    assert [(s.start, s.end) for s in name_spans] == [(8, 20)]
+    assert "Example" not in result.redacted_text
+
+
+def test_address_includes_full_city():
+    """Regression: the lazy final city group captured only ", S" so
+    "tonebridge" (and similar tails) survived redaction."""
+    text = ("Referral from 9 Riverside Plaza, Suite 3, Stonebridge; "
+            "provider phone (555) 017-6644.")
+    result = redact_text(text)
+    addr = next(s for s in result.spans if s.phi_type == "address")
+    assert text[addr.start:addr.end] == "9 Riverside Plaza, Suite 3, Stonebridge"
+    assert "tonebridge" not in result.redacted_text
+
+
+def test_address_c_o_includes_full_city():
+    text = ("Address on file: 77 Sallow Meadow Court, Lakeside, ST 04711; "
+            "secondary address: c/o 12 Birch Row, Riverton.")
+    result = redact_text(text)
+    cities = [s for s in result.spans if s.phi_type == "address"]
+    assert any(text[s.start:s.end] == "c/o 12 Birch Row, Riverton" for s in cities)
+    assert "iverton" not in result.redacted_text
 
 
 def test_clean_text_unchanged():

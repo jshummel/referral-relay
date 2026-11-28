@@ -75,9 +75,48 @@ RULES: list[tuple[str, str, re.Pattern[str], int | None]] = [
             r"Row|Drive|Dr|Boulevard|Blvd|Way|Circle|Cir)\b"
             r"(?:,?\s*(?:Suite|Ste|Unit)\s*\d+)?"
             r"(?:,\s*[A-Za-z][A-Za-z' ]*?,\s*(?:ST|US|USA|PR)\s*\d{5})?"
-            r"(?:,\s*[A-Za-z][A-Za-z' ]*?)?"
+            # Greedy: a lazy `*?` here captured only the first city letter
+            # (", S" in ", Stonebridge"), leaking the rest after masking.
+            r"(?:,\s*[A-Za-z][A-Za-z' ]*)?"
         ),
         None,
+    ),
+    # Extended label-set types (Phase-3: measured, not gating; Phase 9: label
+    # rules added so the §8.5 span recall target is reachable).
+    (
+        "account-1",
+        "account_number",
+        re.compile(r"(?i)\baccount(?:\s*(?:no|number))?\s*:?\s*(\d[\d-]{3,})\b"),
+        1,
+    ),
+    (
+        "payer-id-1",
+        "payer_id",
+        re.compile(
+            r"(?i)\b(?:payer|policy\s*holder)\s*id(?:entifier)?\s*:?\s*"
+            r"([A-Z]{2,6}-\d{4,6})\b"
+        ),
+        1,
+    ),
+    (
+        "group-1",
+        "group_number",
+        re.compile(r"(?i)\bgroup\s*(?:no|number)\s*:?\s*(\d{4,6})\b"),
+        1,
+    ),
+    (
+        "room-1",
+        "room_number",
+        re.compile(r"(?i)\b(?:room|bed)\s*(?:no|number)?\s*:?\s*(\d{1,4})\b"),
+        1,
+    ),
+    (
+        "insurance-1",
+        "insurance_number",
+        re.compile(
+            r"(?i)\binsurance\s*(?:card\s*)?(?:no|number)\s*:?\s*(\d[\d-]{8,})\b"
+        ),
+        1,
     ),
 ]
 
@@ -126,13 +165,20 @@ def _find_phi(text: str) -> list[RedactionSpan]:
 
     labels = list(PROTECTED_LABEL_RE.finditer(text))
     zones = _protected_zones(text)
+    label_name_spans: list[tuple[int, int]] = []
     for m in PATIENT_LABEL_NAME_RE.finditer(text):
         if _in_zones(m.start(1), zones):
             continue
         take(m, 1, "name", "name-label-1")
+        label_name_spans.append(m.span(1))
     for m in NAME_RE.finditer(text):
         start = m.start(1)
         if _in_zones(start, zones) or _overlaps_label(start, labels):
+            continue
+        # A general two-word match overlapping a labeled patient name is the
+        # label match misread ("Patient Mary" vs "Mary Example"); the label
+        # span is the authoritative one.
+        if any(start < b and m.end() > a for a, b in label_name_spans):
             continue
         take(m, None, "name", "name-general-1")
 
