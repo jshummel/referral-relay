@@ -22,7 +22,8 @@ ingest/redact/audit, extractor (accuracy 0.981), validators V-1..V-6, retrieval
 (`evals/report.json`), and the Dockerfile (API + MCP image) are complete; 309 tests
 pass. 10GB of local model weights in `models/` (git-ignored). Measured letter eval
 honesty note: claims-with-source target MISSED (see `evals/letter_results.json`); redaction
-recall/precision 1.000/0.964 (both pass) after Phase-9 redaction fixes.
+recall/precision 1.000/0.964 (both pass) after Phase-9 redaction fixes. Post-completion
+backlog: B1–B5 at the end of `docs/PROGRESS.md`.
 
 ## Commands (status as of 2026-11-27, Phase 9)
 - Install:        `uv sync` (creates `.venv/`) — verified (clean audit, 165 pkgs)
