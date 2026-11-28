@@ -16,6 +16,7 @@ only when the letter is `ready` and no error-severity issues remain.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections.abc import Callable
 from datetime import UTC, date, datetime
@@ -30,6 +31,23 @@ from referralrelay.llm import load_config
 from referralrelay.redact import redact_text
 from referralrelay.schemas import IngestedDoc, IngestRoute, IntakeRecord, QAReport
 from referralrelay.validate import validate
+
+# D16: the letter's own "Date: YYYY-MM-DD" line is the validation reference date.
+# Mirrors LETTER_DATE_RE in tests/conftest.py.
+LETTER_DATE_RE = re.compile(r"Date:\s*(\d{4}-\d{2}-\d{2})")
+
+
+def resolve_referral_date(text: str, explicit: date | None) -> date:
+    """Explicit caller date wins; else the letter's "Date:" line; else today."""
+    if explicit is not None:
+        return explicit
+    match = LETTER_DATE_RE.search(text)
+    if match:
+        try:
+            return date.fromisoformat(match.group(1))
+        except ValueError:
+            pass
+    return date.today()
 
 # Referral statuses
 STATUS_PROCESSING = "processing"
@@ -216,7 +234,6 @@ def run_pipeline(
     extract_fn = extract_fn or extract
     draft_fn = draft_fn or letter_mod.draft_letter
     search_fn = search_fn or kb.search_policy
-    referral_date = referral_date or date.today()
     config = load_config()
 
     def fail(reason: str, status: str = STATUS_FAILED) -> str:
@@ -237,7 +254,7 @@ def run_pipeline(
 
 
 def _run_stages(
-    source_path: Path, *, doc_id: str, run_id: str, referral_date: date,
+    source_path: Path, *, doc_id: str, run_id: str, referral_date: date | None,
     extract_fn, draft_fn, search_fn, config: dict, conn: sqlite3.Connection, fail,
 ) -> str:
     # FR-1: ingest
@@ -255,6 +272,11 @@ def _run_stages(
     if ingested.route == IngestRoute.IMAGE_ONLY_UNSUPPORTED:
         # FR-1.3: route to review, no recognition attempted
         return fail("image_only_unsupported", status=STATUS_REVIEW)
+
+    # D16: validate against the letter's own date, not "today" — synthetic
+    # letters are dated in the past and date.today() would make every V-4
+    # check fail once the clock passes the admit date.
+    referral_date = resolve_referral_date(ingested.text, referral_date)
 
     # FR-2: redact (only redacted_text may reach a model)
     rescan = config.get("pipeline", {}).get("redaction_rescan", True)

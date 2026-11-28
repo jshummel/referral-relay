@@ -172,6 +172,31 @@ def test_happy_path_reaches_review_with_ready_letter(conn, gold):
     assert n > 0
 
 
+def test_letter_date_used_when_no_explicit_referral_date(conn, gold):
+    # Regression (2026-11-28): ref_001's letter is dated 2026-10-23 with admit
+    # 2026-11-04, which is in the past relative to today. The old code
+    # defaulted referral_date to date.today() and raised DATE_ORDER, blocking
+    # the draft. The letter's own "Date:" line must be the reference (D16).
+    record, pdf = gold
+    status = pipeline.run_pipeline(
+        pdf, doc_id="t_letterdate", conn=conn, run_id="t_letterdate",
+        extract_fn=fake_extract(record),
+        draft_fn=fake_draft("pass"),
+        search_fn=fake_search,
+    )
+    row = pipeline.load_state(conn, "t_letterdate")
+    assert status == pipeline.STATUS_REVIEW
+    assert [i["code"] for i in row["issues"]] == []
+    assert row["letter"]["template_id"] == "snf"  # drafting was not blocked
+
+
+def test_resolve_referral_date():
+    text = "Referral letter (SYNTHETIC: true). Date: 2026-10-23."
+    assert pipeline.resolve_referral_date(text, date(2020, 1, 1)) == date(2020, 1, 1)
+    assert pipeline.resolve_referral_date(text, None) == date(2026, 10, 23)
+    assert pipeline.resolve_referral_date("no date line", None) == date.today()
+
+
 def test_qa_failed_status(conn, gold):
     record, pdf = gold
     status = pipeline.run_pipeline(

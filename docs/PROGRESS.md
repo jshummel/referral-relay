@@ -156,3 +156,9 @@
 - **B3 — CI workflow.** `.github/workflows/ci.yml` is still `[ ]` in AGENTS.md layout (spec/plan mention only). Suggested job: ruff + bandit + unit tests, skipping the server-gated e2e (D26). CI/CD is a Boundary "ask first" item — owner sign-off needed.
 - **B4 — `evals/report.json` git-ignored.** `.gitignore:15` ("eval output is generated") keeps it local while the other `*_results.json` files are committed. Decide: `git add -f` or delete the rule, then commit.
 - **B5 — Kit retrospective.** Run `evolve-kit` now that the project is complete; mine the ~26 LESSONS entries into `docs/ANTI_PATTERNS.md`.
+
+## 2026-11-28 — Fix: REST uploads now validate against the letter's own date (D16 finally implemented)
+- **Bug:** `pipeline.run_pipeline` defaulted `referral_date` to `date.today()`, and the API path never passed one. D16/PROGRESS claimed "letter date parsed from the 'Date:' line at ingest," but the parse existed only in `tests/conftest.py` — it was never in `src/`. Consequence: once the wall clock passed a referral's admit date (ref_001: admit 2026-11-04), V-4 DATE_ORDER blocked drafting on the production path. LESSONS.md already flagged the symptom with the ref_002 workaround; this closes it.
+- **Fix (ad-hoc, owner-directed):** `pipeline.resolve_referral_date(text, explicit)` — explicit caller date wins; else the ingested text's `Date: YYYY-MM-DD` line (`LETTER_DATE_RE`, mirroring conftest); else `date.today()`. Applied in `_run_stages` after ingest. FHIR bundles have no "Date:" line, so they keep the today fallback (unchanged).
+- **Tests:** 2 new in `tests/test_pipeline.py` (regression: ref_001 via full pipeline with no explicit date → zero issues, letter drafted; unit: precedence of explicit date). Full check: ruff + bandit clean, **311 passed** (incl. real REST e2e).
+- State: post-completion fix; demo can now use any `data/generated/referrals/` PDF via the API, including ref_001.
