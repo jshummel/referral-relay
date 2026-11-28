@@ -9,9 +9,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pytest
-
 import pymupdf
+import pytest
 
 from referralrelay import audit, pipeline, publish
 from referralrelay.schemas import (
