@@ -1,6 +1,6 @@
 # ReferralRelay: Referral-to-Prior-Authorization Pipeline
 
-**Specification v1.4**
+**Specification v1.5**
 **Status:** Approved for build
 **Date:** 2026-11-27
 **Owner:** [Name]
@@ -197,10 +197,11 @@ Any error-severity issue routes the referral to review and blocks automatic adva
 | FR-6.1 | Implement the drafter as a Pydantic AI `Agent` with `output_type=DraftLetter`. Inputs are the validated record, the retrieved chunks, and the template. |
 | FR-6.2 | Required sections, in order: **Request**, **Clinical Summary**, **Medical Necessity Criteria**, **Requested Setting**, **Closing**. |
 | FR-6.3 | The drafter emits a `claims[]` list. Each claim has `text`, `section`, and `sources[]`. Each source is an intake field path (for example `clinical.functional_mobility`) or a KB citation key. |
-| FR-6.4 | Inline citations appear in brackets in the letter text, for example `[kb:snf_policy_v1#criteria-2]`. |
+| FR-6.4 | Inline citations appear in brackets in the **stored** letter text (`body_markdown`), for example `[kb:snf_policy_v1#criteria-2]`, and remain there as the traceability source for FR-6.3 and QA-1. Published outputs (the letter PDF and the UI letter area) render a **clean body** instead: citation brackets removed and redacted PHI values restored (FR-6.8). |
 | FR-6.5 | **Revision round.** If the QA gate fails, the drafter receives the structured failure list and the prior draft, and produces one revised draft. The QA gate runs again. Both attempts are written to the audit log. |
 | FR-6.6 | If the revised draft also fails, the letter status is `qa_failed` and it is routed to review. There is no third attempt. |
-| FR-6.7 | Render the final letter to PDF with `fpdf2`. |
+| FR-6.7 | Render the final letter to PDF with `fpdf2`. The PDF is rendered from the clean body (FR-6.8), not the stored `body_markdown`. |
+| FR-6.8 | **PHI restoration at the output boundary.** The clean letter body is computed deterministically: each redaction token in the stored body is replaced by the original value at the stored span offsets of the ingested source text (one row per span, FR-2.4), then citation brackets (KB citation keys and dotted intake field paths) are removed. The stored `body_markdown` is never modified, so QA, audit, and traceability (NFR-3) operate on the unchanged, cited body. The same clean body is used for the letter PDF and the UI letter area. |
 
 **Output:** `DraftLetter { body_markdown, claims[], template_id, attempt, prompt_version, model_id }`
 
@@ -254,6 +255,7 @@ The API is built with FastAPI and returns Pydantic response models. OpenAPI docu
 | FR-10.2 | The page shows three areas: source text with page numbers, the intake record with confidence values and any issues, and the letter with its citations and QA results. |
 | FR-10.3 | Approve and reject buttons call the decision endpoint (FR-8.4). Reject requires a note. |
 | FR-10.4 | The UI calls the REST API. It does not access the database directly. |
+| FR-10.5 | The page provides a file upload (drag-and-drop or browse) that posts the file as multipart to the upload endpoint (FR-8.1) and handles 202 (queued for processing) and 409 (duplicate doc_id). The letter area renders the clean body from FR-6.8 when the API provides it; the claims and sources list remains the traceability view. |
 
 Click-to-highlight provenance and live field editing are listed in Section 12.
 
@@ -494,6 +496,7 @@ The phases below describe the order of work and the completion criteria for each
 | **7. Drafting and gate** | FR-6 with one revision round; FR-7 with planted and injection cases | Letters carry claims lists; planted errors caught; injections have no effect |
 | **8. Interfaces** | FR-8 (REST), FR-9 (MCP), FR-10 (review UI) | Section 8.4 checks 4 and 5 pass; approve and reject work through the UI |
 | **9. Publish and evidence** | FR-11, FHIR validation, evaluation report, quality checks, Dockerfile, `AGENT_LOG.md`, demonstration recording | Quality checks pass; report generated; `AGENT_LOG.md` has at least five entries |
+| **10. Output cleanup and upload** | FR-6.4 rewrite, FR-6.8 (clean published letter, PHI restoration), FR-10.5 (UI upload) | A published `letter.pdf` and the UI letter area show no citation brackets and restored PHI values; a referral can be uploaded by drag-and-drop in the browser |
 
 **Scope reduction order, if a phase runs long:**
 
@@ -501,7 +504,7 @@ The phases below describe the order of work and the completion criteria for each
 2. Dockerfile build verification (the Dockerfile is still written)
 3. Second and later evaluation breakdowns
 
-**Never reduced:** the QA gate, the planted-error and injection cases, the audit log, the REST endpoints, the MCP server, the system verification checks, and the FHIR export. Each one is tied to a named job requirement (Appendix B).
+**Never reduced:** the QA gate, the planted-error and injection cases, the audit log, the REST endpoints, the MCP server, the system verification checks, and the FHIR export. Each one is tied to a named job requirement.
 
 ---
 
@@ -560,33 +563,6 @@ A level is extracted only when the source text states it, or describes the behav
 
 ---
 
-## Appendix B: Job Requirement Traceability
-
-| Requirement | Posting | Where it is met |
-|---|---|---|
-| Agentic AI solutions (single and multi-agent) | CV | FR-3, FR-6, §7.2 |
-| Agent frameworks | Both | Pydantic AI (FR-3, FR-6) |
-| Spec-driven and test-driven development | CV | §8.1, Appendix D |
-| Critical evaluation of agent output | CV | FR-7, FR-6.5, `AGENT_LOG.md` |
-| Security and quality of delivered code | CV | `bandit`, §8.3 |
-| RAG, embeddings, vector stores | Both | FR-5 (ChromaDB, EmbeddingGemma 2 at 768 dimensions) |
-| Knowledge systems and citations | CV | FR-5.6, FR-6.4 |
-| Client-facing applications replacing manual work | CV | FR-10, FR-8 |
-| Documented architecture and decisions | CV | This specification, Appendix C, `docs/` |
-| REST APIs | Both | FR-8 |
-| MCP | CV (preferred) | FR-9 |
-| CI/CD | CV | §8.3, `.github/workflows/ci.yml` |
-| EHR and FHIR integration | PAM (preferred) | FR-1.4, FR-11.3 |
-| Python AI automation | PAM | Entire system |
-| HIPAA and PHI handling | PAM, CV (regulated environments) | FR-2, FR-11.7, C1 |
-| Cloud deployment | PAM (preferred) | NFR-8, `docs/deploy.md`, F-13 |
-| Monitoring and evaluation | PAM | NFR-7, §8.5 |
-| Multimodal input | PAM | FR-1.3 (routing), F-1 (vision and OCR) |
-| Computer vision | CV (preferred) | Not met in the current scope. F-1 is the planned path. |
-| Explaining AI to non-technical stakeholders | Both | §11 opening segments |
-
----
-
 ## Appendix C: Decision Log
 
 | # | Decision | Value | Rationale |
@@ -604,6 +580,8 @@ A level is extracted only when the source text states it, or describes the behav
 | D11 | Delivery | Dockerfile written, cloud deployment documented, not performed | Honors C2 while showing deployability |
 | D12 | Embedding model | EmbeddingGemma 2, 768-dimensional output | Native dimension, no truncation in v1.0 |
 | D13 | Chat model | gemma-4-E4B-it-qat, text-only, with MTP draft model | Matches the owner's hardware and launch configuration; no projector loaded |
+| D34 | Clean letter output at the boundary (FR-6.8) | Stored `body_markdown` keeps inline citations; a deterministic function restores PHI spans from the stored ingested text and strips citation brackets for the PDF and UI | Keeps QA, audit, and NFR-3 traceability intact while making the published letter formal and sendable |
+| D35 | UI upload via native browser drag-and-drop | Streamlit `st.file_uploader` posting multipart to FR-8.1 | The UI stays a pure REST client (FR-10.4); no extra endpoint or server-side session state |
 
 ---
 
