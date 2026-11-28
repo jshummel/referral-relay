@@ -46,6 +46,27 @@ def post(path: str, payload: dict) -> tuple[int, dict]:
     return r.status_code, r.json()
 
 
+def upload_file(uploaded) -> None:
+    """FR-10.5: drag-and-drop / browse upload → multipart POST /referrals.
+    Handles 202 (queued) and 409 (duplicate doc_id)."""
+    with st.spinner(f"Uploading {uploaded.name} (pipeline takes a few minutes)..."):
+        try:
+            r = httpx.post(
+                api_base() + "/referrals",
+                files={"file": (uploaded.name, uploaded.getvalue())},
+                timeout=120.0,
+            )
+        except httpx.HTTPError as exc:
+            st.error(f"Upload failed: {exc}")
+            return
+    if r.status_code == 202:
+        st.success(f"Queued {r.json()['doc_id']} (processing). Upload it again only if you meant a new referral — re-uploading the same name gets 409.")
+    elif r.status_code == 409:
+        st.warning(f"{uploaded.name}: doc_id already exists (409).")
+    else:
+        st.error(f"Upload failed ({r.status_code}): {r.text}")
+
+
 # ---------------------------------------------------------------------------
 # Areas (FR-10.2)
 # ---------------------------------------------------------------------------
@@ -102,7 +123,13 @@ def area_letter(detail: dict) -> None:
     if not letter:
         st.info("No letter drafted (drafting blocked by error issues or failed).")
         return
-    st.markdown(letter.get("body_markdown", ""))
+    body = letter.get("body_clean") or letter.get("body_markdown", "")
+    st.markdown(body)
+    if letter.get("body_clean"):
+        st.caption(
+            "Clean body: citation tags removed, redacted values restored (FR-6.8). "
+            "The claims and sources list below is the traceability view."
+        )
     claims = letter.get("claims") or []
     if claims:
         st.markdown("**Claims and sources**")
@@ -155,6 +182,12 @@ def main() -> None:
     st.set_page_config(page_title="ReferralRelay Review", layout="wide")
     st.title("ReferralRelay — Review")
     st.caption(f"API: {api_base()}")
+
+    uploaded = st.file_uploader(
+        "Upload a referral — drag and drop a PDF or FHIR JSON here, or browse",
+        type=["pdf", "json"], key="upload_referral")
+    if uploaded is not None:
+        upload_file(uploaded)
 
     queue = get("/queue")
     if queue is None:

@@ -1,80 +1,103 @@
-# Plan: Phase 9 — Publish (FHIR), Evaluation Report, Dockerfile, Evidence
+# Plan: Phase 10 — Letter Output Cleanup, PHI Restoration, UI Upload
 
-Goal: Complete the final phase of the spec (§9.9): FHIR bundle export
-(FR-11.3–11.6, validated with `fhir.resources` 8.x per D15), the §8.5
-evaluation report at `evals/report.json`, the NFR-8 Dockerfile +
-`docs/deploy.md`, an `AGENT_LOG.md` with ≥5 entries, and the final §8.4
-quality-check run.
+Goal: The published letter (and its UI display) becomes a formal, sendable
+PA letter: bracketed citation tags removed from the rendered body, redacted
+PHI values restored from the stored originals, claims/sources kept only in
+the sidecar + UI. The Streamlit UI gains a drag-and-drop upload (no curl
+needed). Spec is updated to v1.5 (FR-6.4 rewritten, FR-10.5 added, Phase 10
+row, Appendix B removed per owner).
 
-Out of scope: demo recording (owner, D27); F-5 value-consistency QA
-check (deferred, §11); F-10 audit trigger (deferred, §11); any cloud
-deployment (C2); anything in Phases 1–8 (done, 284 tests green).
+Out of scope: B1 (Closing-claim QA failure / draft_v2 prompt fix) and all
+other on-hold PLAN items from yesterday — remain backlog. No schema
+migration (redaction spans + ingested text are already stored). No change to
+the QA gate, extractor, or retrieval behavior. No real PHI exists anywhere
+(C4) — restoration operates on synthetic originals.
 
-Approach: Test-first FHIR bundle builder as a new `fhir_bundle.py`
-module wired into the existing `publish()`, validated against the R5
-package (`fhir.resources` 8.x) with R4-style content per D15 — redaction
-tokens are treated as unsupported values and omitted (D32, owner,
-2026-11-27). The report is a deterministic aggregator
-(`evals/make_report.py`) that reuses measured result JSONs plus new
-fixture-based metrics, so it is reproducible without model servers
-except the letter row; one small real-model letter eval supplies
-revision/section/claim stats. Dockerfile wraps API + MCP only (per
-NFR-8), built locally with the available Docker. Alternatives rejected:
-validating with the R4 `fhir.resources` 6.x line (pydantic-v1 conflict,
-D15); generating the report inline in tests (spec wants `evals/report.json`);
-putting the Streamlit UI in the image (spec says API and MCP only).
+Approach: Cleaning happens at the **output boundary only**. The stored
+`body_markdown` keeps its inline citation tags (audit/QA source of truth,
+FR-6.3/FR-7 unchanged); a new deterministic function
+`clean_letter_body(body, ingested_text, redaction_spans)` (a) restores PHI
+tokens by slicing each stored span's `[start:end]` from the stored original
+`ingested.text` and substituting for the token in the body, then (b) strips
+citation-bracket tags matching the citation forms (`kb:doc#section`, dotted
+field paths with `[n]` indices). It is applied in `publish.py` for
+`letter.pdf` and in the API `GET /referrals/{id}` response (new
+`letter.body_clean` field) which the UI renders in the letter area; the
+"Claims and sources" panel stays as the traceability view. Alternatives
+rejected: restore-then-redo-QA (mutates the gate input — rejected, D5);
+prompt-level tag removal (model-controlled, non-deterministic, breaks FR-6.3
+inline-citation traceability in the stored body); storing a second
+`body_clean` column (denormalized; compute-on-read is trivial). The UI
+upload is `st.file_uploader` (native browser drag-and-drop), POSTing
+multipart to the existing `/referrals` endpoint — the UI remains a pure REST
+client (FR-10.4).
 
 Files to touch:
-- `tests/test_fhir.py` — new; failing tests first (FR-11.3–11.6)
-- `src/referralrelay/fhir_bundle.py` — new; build + validate bundle
-- `src/referralrelay/publish.py` — call bundle build/validation, write `bundle.json`, abort publish on validation failure (stay in review)
-- `evals/eval_redaction.py` — new; span recall/precision vs `phi_labels` gold
-- `evals/eval_letter.py` — new; drafter on 3 fixed referrals → `letter_results.json` (needs :8080)
-- `evals/make_report.py` — new; writes `evals/report.json` per §8.5/§8.6
-- `Dockerfile` + `.dockerignore` — new; API + MCP image (NFR-8)
-- `docs/deploy.md` — new; cloud deployment notes (no cloud performed)
-- `AGENT_LOG.md` — new; ≥5 agent-caused test-failure entries
-- `docs/DECISIONS.md`, `docs/PROGRESS.md`, `AGENTS.md` — closeout maintenance
+- `ReferralRelay_SPEC.md` — v1.5: rewrite FR-6.4 (clean published output),
+  add FR-6.8 (PHI restoration at output), add FR-10.5 (UI upload), §9 Phase
+  10 row, Appendix C new decisions, remove Appendix B + its one reference,
+  header bump
+- `tests/test_letter.py` — failing tests first: tag stripping (kb + field
+  paths, incl. indexed), PHI restore from spans (name, DOB, address),
+  non-citation brackets untouched, idempotence, no-ops (no spans / no tags)
+- `src/referralrelay/letter.py` — `clean_letter_body()`; `render_letter_pdf`
+  gains a `body` param (default: stored body, so callers opt in)
+- `src/referralrelay/publish.py` — fetch `audit_redactions` rows + stored
+  ingested text for the doc, write `letter.pdf` from the cleaned body;
+  audit row notes the clean render
+- `src/referralrelay/api.py` — `GET /referrals/{id}` letter dict gains
+  `body_clean` (computed from same data); `ReferralDetail` schema field
+- `src/referralrelay/schemas.py` — response model field for `body_clean`
+- `ui/app.py` — `st.file_uploader` (drag-and-drop, pdf/json) above the queue
+  table; posts multipart to `/referrals`, handles 202/409; letter area
+  renders `body_clean` when present
+- `docs/DECISIONS.md`, `docs/PROGRESS.md`, `AGENTS.md` — closeout
+- `evals/make_report.py` — only if the report asserts on letter.pdf text
+  (check first; likely no change)
 
 Risks / unknowns:
-- **RESOLVED (D33, 2026-11-27):** `fhir-resources` 8.3.0 (verified latest on PyPI) makes
-  `MedicationStatement.medication` unsatisfiable — required field, type `CodeableReferenceType`
-  rejects every input form (coding, codeableConcept, display, reference, string — all
-  `extra_forbidden`; only `{}` passes). Same blocker line as the `MedicationRequest.medication`
-  issue in LESSONS. Per D15 fallback, two-tier validation: (a) the complete bundle validates
-  through `fhir.resources` 8.x with the `medication` payload swapped to `{}` (shell validation
-  covers Bundle, Patient, Condition, and every other MedicationStatement field); (b) the
-  medication payload (R4-style coding/dosage dict) is carried verbatim in the written
-  `bundle.json` and is the documented exemption. Also R5-required fields the record doesn't
-  carry get disclosed standard values: `MedicationStatement.status="active"`,
-  `Condition.clinicalStatus="active"`, `Condition.verificationStatus="confirmed"` (referrals
-  describe current, provider-stated conditions) — all listed in report.json + DECISIONS.
-- `phi_spans.json` gold spans are 53 across 20 snippets — redact metrics are computed at span level; recall/precision targets ≥0.95/≥0.90 (report actuals even if missed).
-- Real-model steps (letter eval, §8.4 e2e) cost minutes each under load; run once at closeout, keep the routine full-check fast via the existing skipif gates.
-- Docker build pulls from PyPI at build time (allowed; C1 forbids run-time network, NFR-8 explicitly requires a buildable image) — verify locally per NFR-8.
+- Span offsets are into the **original** text (redact.py contract) — verify
+  against `audit_redactions` + a fixture before trusting the slice.
+- Restored values may re-introduce brackets/citations-shaped text from the
+  original (unlikely in synthetic data); strip order (restore first, strip
+  second) + tests cover it.
+- `st.file_uploader` drag-and-drop works in the browser but is hard to unit
+  test — verify manually against the running API (covered by the existing
+  multipart e2e for the endpoint itself).
+- Spec v1.5 must stay internally consistent (FR-6.4 rewrite touches
+  FR-7's "inline citations" wording if present — check while editing).
 
 Steps:
-- [x] 1. Write `tests/test_fhir.py` failing: bundle structure (type `collection`; 1 `Patient`; one `Condition` per diagnosis; one `MedicationStatement` per medication carrying the R4-style medication payload), token omission (a record with `[PATIENT_NAME]` name yields no name with that sentinel; no `[A-Z_]*]` token anywhere in the bundle), `None` fields omitted, two-tier validation (shell validates through `fhir.resources` 8.x; medication payload is the documented D33 exemption), and a publish-level test: forced validation failure keeps status in review and writes no `bundle.json`. (verify: `.venv/bin/python -m pytest tests/test_fhir.py -q` fails for the right reason)
-- [x] 2. Implement `src/referralrelay/fhir_bundle.py` (build from `IntakeRecord`; `build_bundle(record)`; `validate_bundle()` two-tier per D33; token/None omission per FR-11.5/D32) and wire into `publish.py` after the letter PDF write; `PublishError` on validation failure before any status change. (verify: `pytest tests/test_fhir.py tests/test_publish.py -q` all pass; `ruff` + `bandit` clean)
-- [x] 3. Smoke-check the bundle on gold: build from `data/generated/referrals/ref_002_intake.json` and `fhir_001_intake.json`, eyeball `bundle.json`, confirm R5 validation passes. (verify: manual command output)
-- [x] 3b. **UNPLANNED (investigate-bug, rule 3):** redaction eval exposed real PHI residue on gold:
-  (a) general name rule matched "Patient Mary" at offset 0 and overlap-dedup dropped the label rule's
-  correct "Mary Example" span; (b) lazy final city group in the address pattern captured only ", S",
-  leaking "tonebridge"/"iverton"; (c) the 5 extended label-set types were unimplemented (13 misses,
-  recall 0.604). Fixed in `redact.py` (label-name priority, greedy city group, 5 new label rules
-  incl. `bed N`); 4 regression tests added test-first. Result: recall **1.000**, precision **0.964**
-  (2 FPs: payer/plan names "Harbor Light", "Cedar Point" — reported as misses, NFR-5). Verified no
-  pattern collides with any real referral text (0 hits) before adding rules; full suite green.
-- [x] 4. `evals/eval_redaction.py`: span-level recall/precision over `phi_labels/phi_spans.json` using `redact_text` (server-free). (verify: run it; values printed and saved)
-- [x] 5. `evals/eval_letter.py`: run the real drafter on 3 fixed referrals (ref_002 PDF SNF, fhir_002 FHIR home-health, ref_015 IRF) → `letter_results.json` (sections, claims-with-sources, attempt counts, revision outcome, latency, tokens). **Measured:** sections 1.0; claims-with-source per letter 9/10, 11/12, 10/11 → target MISSED (each failure = last claim without sources, revision didn't fix); pass rate 0.00 run 2 vs 0.33 run 1 (fhir_002 flipped pass→fail: CPU co-tenant variance even at temp 0).
-- [x] 6. `evals/make_report.py` → `evals/report.json` with every §8.5 row: redaction (step 4), extraction (load `extraction_results.json`), validation (run validators deterministically on `seeded_errors` gold codes + `incomplete` missing lists), retrieval (load `retrieval_results.json`), letter + revision rows (step 5), QA planted 4/4 + injection 0/2 + clean false-positives (run `qa` gate on `planted_letters` + `injections` fixtures), publish rows (0 token/unsupported values in published bundles; FHIR validation 100%), monitoring (latency/token medians/p95 per stage from audit + result JSONs); §8.6: measured values, targets unchanged, "synthetic-set" statement. (verify: run server-free; JSON has all rows) — **Done: validation 8/8 seeded + incomplete exact, QA 4/4 planted + 0 clean FP + 2/2 injection, publish 22/22 two-tier valid + 0 tokens, all §8.5 rows present.**
-- [~] 7. Final §8.4 run — **SKIPPED by owner this session for time** (no full check, no e2e trio). Recorded honestly in PROGRESS: last full suite 309 passed with src/tests unchanged since; §8.4 checks 1–2/4–5 passed in the Phase-8 e2e; check 3 (three-referral run) not re-run this session.
-- [x] 8. `Dockerfile` (python:3.12-slim + uv, `uv sync --frozen`; API CMD, MCP documented; no models baked in) + `.dockerignore`. Built `referral-relay:phase9` (61.6s); container smoke: `GET /queue` → 200 `[]`; MCP stdio initialize handshake OK in-container.
-- [x] 9. `docs/deploy.md`: image contents, model-server prerequisite (host-side :8080/:8081, `--network=host` or host-gateway config mount), run commands, MCP stdio, Streamlit host-side, synthetic-only note (C2).
-- [x] 10. `AGENT_LOG.md`: ≥5 entries from documented incidents (8 across 6 sections; dates verified against git log) (pipeline `save_state` early-return bug caught by e2e + regression test; QA-2 redacted-token verbatim failure caught by new tests; agent nested-provenance output absorbed by D23 repair; FastMCP list-result parsing error in MCP client test; err_008 gold blank-allergies mismatch). (verify: `grep -c '^##' AGENT_LOG.md` ≥ 5)
-- [x] 11. Full check + closeout — closeout done; **full check skipped by owner this session** (justified: src/tests unchanged since the 309-pass green run; ruff+bandit green on current src/tests at that time). `ruff check src tests && bandit -r src -q && pytest -q tests` (incl. real e2e once), update `AGENTS.md` (test count, layout, phase status), append `docs/PROGRESS.md`, record D32 in `DECISIONS.md`, commit (Conventional Commits) and push. (verify: full check output pasted; git push ok)
+- [x] 1. Spec edit to v1.5 (all items above). (verify:
+  `grep -n "Appendix B" ReferralRelay_SPEC.md` empty; `grep -c "v1.5" ...`
+  1; FR-6.4/FR-10.5/Phase 10 present)
+- [x] 2. Failing tests in `tests/test_letter.py` for `clean_letter_body`
+  (no function yet). (verify: `pytest tests/test_letter.py -q` fails on
+  ImportError/AttributeError)
+- [x] 3. Implement `clean_letter_body` in `letter.py`; wire into
+  `publish.py` (clean `letter.pdf`) — spans from `audit_redactions`,
+  original text from stored `ingested`. (verify:
+  `pytest tests/test_letter.py tests/test_publish.py -q` green)
+- [x] 4. API detail response + schema: `body_clean` on the letter dict.
+  (verify: `pytest tests/test_api.py -q --deselect tests/test_api.py::test_real_end_to_end_via_rest`
+  green; manual curl on ref_001 shows `body_clean` without tags/tokens)
+- [x] 5. UI: `st.file_uploader` drag-and-drop → POST `/referrals` (202/409
+  handling); letter area renders `body_clean`. (verify: run streamlit + API,
+  drag a PDF in, see it in the queue; letter area clean, claims panel intact)
+- [x] 6. Closeout: full check, PROGRESS/DECISIONS/AGENTS updates,
+  Conventional Commits (one per logical change, tests first), push.
+  (verify: `ruff check src tests && bandit -r src -q && pytest -q tests`
+  green; `git push` ok)
 
-Done when: bundle.json written + R5-validated for published referrals;
-`evals/report.json` exists with all §8.5 rows (measured, synthetic-labeled);
-Dockerfile builds locally; `AGENT_LOG.md` ≥5 entries; §8.4 checks 1–5 all
-pass; the full check (`ruff` + `bandit` + `pytest`) is green.
+Done when: a published `letter.pdf` contains no `[kb:...]`/`[field.path]`
+tags and no `[PATIENT_NAME]`-type tokens (restored names visible); the UI
+letter area shows the same clean body with claims/sources sectioned
+separately; a referral can be uploaded by drag-and-drop in the browser with
+no curl; spec v1.5 is committed with Appendix B gone; full check green.
+
+Execution notes (2026-11-28):
+- Step 4 deviation: `body_clean` is added in `api.py` (`ReferralDetail.letter` is a plain dict), so `schemas.py` needed no change.
+- Real model output forced three cleaner hardenings beyond the plan's tag forms: repeated tokens (model reuses a placeholder more often than the source has spans → repeat the token's last original), multi-source tags `[patient.age, patient.sex]`, and spacing tidying after tag removal (double spaces, space before punctuation).
+- Live verification: ref_001 `body_clean` via GET (clean, names restored); ref_002 uploaded via multipart (same call as the UI uploader) → review → QA pass (2 attempts) → approve → `data/published/ref_002/letter.pdf` clean (no tags/tokens, "Opal Larkspur" restored), stored body keeps tags, publish audit row carries `clean_render`.
+- UI drag-and-drop itself verified by boot only (headless); the multipart endpoint it posts to is covered by the e2e above.
+- `evals/make_report.py` asserts no letter.pdf text — no eval change needed.
