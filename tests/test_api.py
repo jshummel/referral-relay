@@ -130,6 +130,49 @@ def test_get_unknown_referral_404(client):
     assert client.get("/referrals/ghost").status_code == 404
 
 
+def test_detail_letter_gains_body_clean(client, client_db):
+    """FR-6.8/FR-10.5: the detail letter dict carries a clean body (PHI
+    restored, citation brackets stripped); body_markdown keeps its tags."""
+    from referralrelay import audit
+    from referralrelay.schemas import IngestedDoc, RedactionSpan
+
+    text = "Patient: Mary Example\n"
+    conn = audit.init_db(client_db)
+    pipeline.init_pipeline_tables(conn)
+    pipeline.save_state(
+        conn, "ref_001", status=pipeline.STATUS_REVIEW, source_type="pdf",
+        sha256="w" * 64,
+        ingested=IngestedDoc(doc_id="ref_001", source_type="pdf",
+                             sha256="w" * 64, text=text),
+        record=json.loads(
+            (GENERATED / "referrals" / "ref_001_intake.json").read_text(encoding="utf-8")),
+        letter=DraftLetter(
+            body_markdown=(
+                "## Request\n\n[PATIENT_NAME] needs SNF admission "
+                "[referral.requested_setting] per [kb:snf_policy_v1#criteria-1].\n\n"
+                "## Clinical Summary\n\n.\n\n## Medical Necessity Criteria\n\n.\n\n"
+                "## Requested Setting\n\n.\n\n## Closing\n\n."),
+            claims=[], template_id="snf", attempt=1,
+            prompt_version="draft_v1", model_id="fake"),
+        qa_report=QAReport(status="pass", failures=[]),
+    )
+    audit.record_span(
+        conn, RedactionSpan(start=9, end=21, phi_type="name",
+                            token="[PATIENT_NAME]", rule_id="name-label-1"),
+        doc_id="ref_001")
+    conn.close()
+
+    r = client.get("/referrals/ref_001")
+    assert r.status_code == 200
+    letter = r.json()["letter"]
+    assert "[PATIENT_NAME]" in letter["body_markdown"]
+    assert "[kb:snf_policy_v1#criteria-1]" in letter["body_markdown"]
+    assert "Mary Example" in letter["body_clean"]
+    assert "[PATIENT_NAME]" not in letter["body_clean"]
+    assert "[referral.requested_setting]" not in letter["body_clean"]
+    assert "[kb:snf_policy_v1#criteria-1]" not in letter["body_clean"]
+
+
 # ---------------------------------------------------------------------------
 # FR-8.3
 # ---------------------------------------------------------------------------

@@ -23,7 +23,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
-from referralrelay import audit, pipeline, publish
+from referralrelay import audit, letter, pipeline, publish
 from referralrelay.llm import ROOT, load_config
 
 PDF_MAGIC = b"%PDF"
@@ -124,11 +124,23 @@ def create_app(
         c = conn()
         try:
             state = pipeline.load_state(c, doc_id)
+            if state is None:
+                raise HTTPException(404, f"unknown doc_id: {doc_id}")
+            detail = ReferralDetail(**state)
+            # FR-6.8/FR-10.5: the letter dict gains a clean body (PHI
+            # restored, citation brackets stripped) for the UI letter area.
+            # The stored body_markdown with its inline citations is left as
+            # the traceability source; claims and sources stay the
+            # traceability view.
+            if detail.letter is not None:
+                detail.letter["body_clean"] = letter.clean_letter_body(
+                    detail.letter["body_markdown"],
+                    (detail.ingested or {}).get("text") or "",
+                    publish.load_redaction_spans(c, doc_id),
+                )
         finally:
             c.close()
-        if state is None:
-            raise HTTPException(404, f"unknown doc_id: {doc_id}")
-        return ReferralDetail(**state)
+        return detail
 
     @app.get("/queue", response_model=list[QueueItem])
     def get_queue() -> list[QueueItem]:
