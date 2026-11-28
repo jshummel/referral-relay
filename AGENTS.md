@@ -15,25 +15,27 @@ deterministic QA gate, local llama-server inference (gemma-4-E4B chat :1234, Emb
 UI, FHIR R4 export. Single user: the project owner. `ReferralRelay_SPEC.md` (v1.4, approved)
 is the source of truth and overrides this file on conflict.
 
-**State: Phases 1–8 of 9 done (spec §9).** Foundation, datasets, ingest/redact/audit,
-extractor (accuracy 0.981), validators V-1..V-6, retrieval (Recall@5 1.000), QA gate
-(QA-1..3), the FR-6 drafter, the pipeline/publish (SQLite-backed) and all three
-interfaces (FastAPI REST, stdio MCP, Streamlit review UI) are complete; 284 tests pass.
-Next: Phase 9 (FR-11 FHIR bundle export, FR-12 report, Dockerfile + deploy.md). 10GB of local model
-weights in `models/` (git-ignored).
+**State: Phase 9 complete — all 9 phases done (spec §9).** Foundation, datasets,
+ingest/redact/audit, extractor (accuracy 0.981), validators V-1..V-6, retrieval
+(Recall@5 1.000), QA gate (QA-1..3), the FR-6 drafter, pipeline/publish + FHIR bundle
+(two-tier R5 validation, D33/D32), all three interfaces, final report
+(`evals/report.json`), and the Dockerfile (API + MCP image) are complete; 309 tests
+pass. 10GB of local model weights in `models/` (git-ignored). Measured letter eval
+honesty note: claims-with-source target MISSED (see `evals/letter_results.json`); redaction
+recall/precision 1.000/0.964 (both pass) after Phase-9 redaction fixes.
 
-## Commands (status as of 2026-11-27, Phase 7)
+## Commands (status as of 2026-11-27, Phase 9)
 - Install:        `uv sync` (creates `.venv/`) — verified (clean audit, 165 pkgs)
 - Model servers:  `launch/chat.sh` (:8080, D14 — not spec's 1234) + `launch/embedding.sh` (:8081), owner scripts — not run by agent; verify with `curl localhost:8080/v1/models` and `:8081`
 - Regenerate data: `.venv/bin/python data/generators/generate_all.py` — verified byte-identical (seed 42, NFR-2)
 - Run/dev:        `.venv/bin/uvicorn referralrelay.api:app_for_config --port 8000` + `.venv/bin/streamlit run ui/app.py` (MCP: `python -m referralrelay.mcp_server` over stdio)
-- Test all:       `.venv/bin/python -m pytest -q tests` — 284 passed (real-model tests, incl. the ~1–2 min REST e2e, deselect `tests/test_api.py::test_real_end_to_end_via_rest` for quick runs)
+- Test all:       `.venv/bin/python -m pytest -q tests` — 309 passed (real-model tests, incl. the ~1–2 min REST e2e, deselect `tests/test_api.py::test_real_end_to_end_via_rest` for quick runs)
 - Test one:       `.venv/bin/python -m pytest tests/<file>::<test>`
 - Lint:           `.venv/bin/ruff check src tests` — verified pass
 - Typecheck:      none in spec (ruff only)
 - Security scan:  `.venv/bin/bandit -r src -q` — verified pass (exit 0)
-- Full check (must pass before "done"): `.venv/bin/ruff check src tests && .venv/bin/bandit -r src -q && .venv/bin/python -m pytest -q tests` (§8.3 order) — 235 passed / 9 Phase-7 stub failures
-- Evals:          `.venv/bin/python -u evals/eval_retrieval.py` (needs :8081) → `evals/retrieval_results.json`; `evals/eval_extraction.py` (needs :8080)
+- Full check (must pass before "done"): `.venv/bin/ruff check src tests && .venv/bin/bandit -r src -q && .venv/bin/python -m pytest -q tests` (§8.3 order)
+- Evals:          `evals/eval_retrieval.py` (needs :8081), `evals/eval_extraction.py` (needs :8080), `evals/eval_redaction.py` (server-free), `evals/eval_letter.py` (needs :8080+:8081), `evals/make_report.py` (server-free → `evals/report.json`)
 
 Host tools (verified 2026-11-27): uv 0.10.9, Python 3.13.12 in `.venv` (host python3.12 available),
 `llama-server` on PATH (owner-managed build in ~/Applications/projects/llama.cpp), docker 29.10.1,
@@ -43,14 +45,14 @@ no `nvidia-smi` (chat runs full-CPU, D14).
 - `ReferralRelay_SPEC.md` — spec v1.4, source of truth (spec's own layout calls it `SPEC.md`)
 - `docs/` — kit facts (this set) + future `deploy.md`
 - `models/` — local GGUF weights; git-ignored; owner-provided; never modified
-- `src/referralrelay/` — `__init__.py`, `schemas.py`, `llm.py`, `ingest.py`, `redact.py`, `audit.py`, `extract.py`, `validate.py`, `kb.py`, `qa.py`, `letter.py`, `pipeline.py`, `publish.py` (FR-11.1/11.2 only), `api.py`, `mcp_server.py`, `prompts/` (extract_v5, draft_v1)
+- `src/referralrelay/` — `__init__.py`, `schemas.py`, `llm.py`, `ingest.py`, `redact.py`, `audit.py`, `extract.py`, `validate.py`, `kb.py`, `qa.py`, `letter.py`, `pipeline.py`, `publish.py` (+ FHIR bundle via `fhir_bundle.py`), `api.py`, `mcp_server.py`, `prompts/` (extract_v5, draft_v1)
 - `ui/app.py` — Streamlit review page (calls REST only, never the DB)
 - `config/config.yaml` — single config: URLs, ports, sampling, paths (chat = :8080 per D14)
 - `data/` — `generators/` (8 modules, committed), `generated/` (committed, seed 42, byte-identical), `kb/`, `chroma/` (built in Phase 6, git-ignored), `[ ]` published/ (git-ignored)
 - `tests/` — pytest, unit + integration; conftest loaders for all fixtures
-- `evals/` — `eval_extraction.py` → `extraction_results.json`; `eval_retrieval.py` → `retrieval_results.json` (measured values, including misses)
+- `evals/` — `eval_extraction.py`, `eval_retrieval.py`, `eval_redaction.py`, `eval_letter.py`, `make_report.py` → the matching `*_results.json` + `report.json` (measured values, including misses)
 - `launch/` — owner-provided llama-server launch scripts (:8080 chat, :8081 embedding)
-- `[ ]` `Dockerfile` — API + MCP image (NFR-8, Phase 9)
+- `Dockerfile` — API + MCP image (NFR-8); builds as `referral-relay:phase9` (see `docs/deploy.md`)
 - `[ ]` `.github/workflows/ci.yml` — CI exists only in spec/plan, not yet created
 - `.pi/` — agent kit (prompts, skills)
 

@@ -207,3 +207,30 @@
   poll `GET /referrals/{doc_id}`. Single-user PoC: no job queue.
 - Consequence: the real end-to-end REST test budgets 15 min and is
   skipif-gated on both model servers.
+
+## D32 — Redaction tokens in published records are omitted from the FHIR bundle (2026-11-27, owner)
+- Context: extraction runs on redacted text, so record fields can hold typed
+  tokens (e.g. `patient.name == "[PATIENT_NAME]"`, or `null` when the typed
+  field couldn't hold the token). The gold sets confirm only string fields
+  carry tokens.
+- Decision: `fhir_bundle.build_bundle` omits any field whose value is a
+  redaction token (`is_token`) or `None`; no token ever reaches a published
+  bundle (FR-11.5, spec §7.2 "no raw PHI in the published record").
+- Consequence: bundles from token-heavy records may lack Patient name /
+  contact fields; the record in the DB remains authoritative.
+
+## D33 — FHIR bundle validation is two-tier: shell validation + verbatim medication payload (2026-11-27, agent)
+- Context: `fhir.resources` 8.3.0 (latest, R5) has no buildable input type
+  for `MedicationStatement.medication` under pydantic v2 — confirmed on the
+  current release, the same blocker LESSONS had already recorded for
+  `MedicationRequest` (D15 fallback path).
+- Decision: `validate_bundle` validates the Bundle, Patient, Condition, and
+  MedicationStatement *shells* (every field except the medication payload)
+  through `fhir.resources` 8.x; the medication payload (CodeableConcept or
+  Reference, R4-style) is carried verbatim in the published bundle and
+  exempted from model validation.
+- Consequence: published bundles are R5-validated except the medication
+  payload, whose exact FHIR version line is deferred until a library that
+  exposes a buildable R5 `medication` type (or a switch to an R4 pydantic-2
+  validator). Documented in `evals/report.json` (publish row) and the final
+  report (spec §8.6: measured values, limitations stated).
