@@ -1,0 +1,22 @@
+# Keep the Docker build context small (NFR-8: API + MCP image only).
+# Models are host-side (C1 locality) and never part of the image.
+models/
+.venv/
+data/chroma/
+data/published/
+data/referralrelay.sqlite
+*.sqlite
+ui/
+tests/
+evals/
+docs/
+launch/
+.pi/
+.github/
+.git/
+__pycache__/
+*.pyc
+AGENT_LOG.md
+.nox/
+.pytest_cache/
+.ruff_cache/
