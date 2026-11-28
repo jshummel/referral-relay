@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from referralrelay import audit, kb, letter, redact, validate
 from referralrelay.ingest import ingest_file
-from referralrelay.llm import load_config
+from referralrelay.llm import PROMPT_VERSIONS, load_config
 from referralrelay.schemas import IntakeRecord
 
 GENERATED = ROOT / "data" / "generated"
@@ -137,7 +137,7 @@ def main() -> None:
         "eval": "letter",
         "phase": 9,
         "model": config["llm"]["model"],
-        "prompt_version": "draft_v1",
+        "prompt_version": PROMPT_VERSIONS["draft"],
         "n_referrals": len(results),
         "letter_results": results,
         "summary": {

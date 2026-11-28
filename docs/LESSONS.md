@@ -35,3 +35,4 @@
 - A cleaner for model output must be built from *observed* model output, not the prompt's suggested forms: the 4B drafter reused redaction tokens more often than the source had spans, emitted multi-source tags `[patient.age, patient.sex]`, and left "word ." spacing when tags vanished mid-sentence.
 - FastAPI sync endpoints: don't use the DB connection after the `finally: c.close()` block — compute derived fields (like `body_clean`) inside the `try`.
 - A word followed by a period at sentence end defeats a citation-tag regex with a `(?![\w.])` trailing guard; drop the `.` from the guard and rely on the bracket.
+- The 4B drafter drops list indices in field-path sources (`clinical.diagnoses.description`) unless the prompt shows an indexed example — draft_v3 includes `clinical.diagnoses[0].icd10` and the miss disappeared.

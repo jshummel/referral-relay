@@ -245,3 +245,13 @@
 - Context: user request "remove Appendix B" turned out to be the wrong model: FR-2.2 already stores the *original* ingested text, and redaction is token replacement, not field removal — the record is fully restorable.
 - Decision: spec v1.5 adds the redact/ingest wording (FR-2.2/FR-2.4/FR-3.3 + Phase 3) instead of a field-removal appendix; no code change was needed for this item.
 - Consequence: "redacted" in this project always means token-replaced, restorable text.
+
+## D36 — The Closing courtesy sentence is not a claim (2026-11-28, agent)
+- Context: all three measured letters failed QA-1 solely because the drafter listed the Closing courtesy sentence in `claims` with no sources — a contradiction between draft_v1's "Closing is a standard courtesy sentence" and "one entry per factual sentence". Spec FR-6.3 defines claim shape but does not require claims to cover every body sentence, so the fix lives in the prompt, not the gate.
+- Decision: draft_v2 instructs that claims cover the four content sections only; the Closing sentence is never listed in `claims`. QA-1 semantics (every claim has ≥1 source) are unchanged.
+- Consequence: no `qa.py` change; if the 4B drafter still emits an unsourced Closing claim the letter honestly reports `qa_failed` (NFR-5) and the remedy is prompt iteration, not weakening the gate.
+
+## D37 — The clean body also demotes `## ` markdown headings (2026-11-28, agent)
+- Context: FR-6.8 defines the clean body as PHI restoration + citation-bracket removal, but the payer-facing PDF/UI rendered raw `## Request`-style markdown headings — a letter-quality defect the owner asked to fix (web-researched PA-letter conventions: payers read plain text with plain section headings).
+- Decision: `clean_letter_body` gains a third deterministic step: line-leading `## ` is stripped from the *clean* body only. The stored `body_markdown` keeps `## ` headings so QA-3's regex and all stored-body consumers are untouched (same D34 output-boundary pattern).
+- Consequence: the letter PDF and the UI letter area show plain headings; this extends the FR-6.8 cleaning set by one cosmetic step (spec wording not updated — flag for next spec revision).

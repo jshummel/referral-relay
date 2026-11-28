@@ -9,6 +9,7 @@ skipped when a server is down. Ground truth: data/generated/ (seed 42).
 
 from __future__ import annotations
 
+import re
 import socket
 
 import pymupdf
@@ -245,10 +246,32 @@ def test_clean_body_is_idempotent():
     assert once == twice
 
 
-def test_clean_body_noop_without_spans_or_tags():
+def test_clean_body_noop_without_spans_tags_or_headings():
     from test_qa import CLEAN_BODY
 
-    assert letter.clean_letter_body(CLEAN_BODY, "", []) == CLEAN_BODY
+    heading_free = re.sub(r"(?m)^## +", "", CLEAN_BODY)
+    assert letter.clean_letter_body(heading_free, "", []) == heading_free
+
+
+# ---------------------------------------------------------------------------
+# Markdown heading demotion (D37) — the clean body reads as a letter, not
+# markdown; the stored body keeps `## ` headings for QA-3.
+# ---------------------------------------------------------------------------
+
+
+def test_clean_body_demotes_markdown_headings():
+    out = letter.clean_letter_body(BODY_WITH_TAGS, CLEAN_SAMPLE_TEXT, CLEAN_SPANS)
+    assert "## " not in out
+    positions = [out.index(name) for name in REQUIRED_SECTIONS]
+    assert positions == sorted(positions)
+
+
+def test_clean_body_heading_demotion_is_idempotent():
+    from test_qa import CLEAN_BODY
+
+    once = letter.clean_letter_body(CLEAN_BODY, "", [])
+    assert "## " not in once
+    assert letter.clean_letter_body(once, "", []) == once
 
 
 # ---------------------------------------------------------------------------

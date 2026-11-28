@@ -46,6 +46,7 @@ _FIELD_TAG_RE = re.compile(
 )
 _SPACE_BEFORE_PUNCT_RE = re.compile(r" +([.,;:!?)])")
 _MULTI_SPACE_RE = re.compile(r" {2,}")
+_MD_HEADING_RE = re.compile(r"(?m)^## +")
 
 
 def _restore_phi(body: str, ingested_text: str, spans: list) -> str:
@@ -78,17 +79,19 @@ def clean_letter_body(body: str, ingested_text: str, spans: list) -> str:
     """Deterministic clean letter body (FR-6.8, spec v1.5).
 
     (a) restores each redaction token from the stored original text using the
-    stored span offsets, then (b) strips citation brackets (KB keys and dotted
-    intake field paths). Non-citation brackets are untouched. The stored
-    `body_markdown` is never modified — cleaning happens at the output
-    boundary only, so QA, audit, and traceability keep operating on the
-    unchanged, cited body.
+    stored span offsets, (b) strips citation brackets (KB keys and dotted
+    intake field paths), and (c) demotes the `## ` markdown headings to plain
+    text (D37) so the rendered letter reads as a letter, not markdown.
+    Non-citation brackets are untouched. The stored `body_markdown` is never
+    modified — cleaning happens at the output boundary only, so QA, audit,
+    and traceability keep operating on the unchanged, cited body.
     """
     restored = _restore_phi(body, ingested_text, spans)
     stripped = _FIELD_TAG_RE.sub("", _KB_TAG_RE.sub("", restored))
     # Tags are removed in place; tidy the spacing they leave behind.
     stripped = _MULTI_SPACE_RE.sub(" ", stripped)
-    return _SPACE_BEFORE_PUNCT_RE.sub(r"\1", stripped)
+    tidied = _SPACE_BEFORE_PUNCT_RE.sub(r"\1", stripped)
+    return _MD_HEADING_RE.sub("", tidied)
 
 
 class DrafterDeps(BaseModel):
