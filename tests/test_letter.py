@@ -19,7 +19,7 @@ from test_qa import INTAKE, SOURCE_TEXT, make_clean_letter
 from referralrelay import letter
 from referralrelay.llm import AgentCall, AgentCallMetrics, load_config
 from referralrelay.qa import REQUIRED_SECTIONS
-from referralrelay.schemas import DraftLetter, RetrievedChunk
+from referralrelay.schemas import DraftLetter, RedactionSpan, RetrievedChunk
 
 # ---------------------------------------------------------------------------
 # Agent configuration contract (FR-6.1)
@@ -103,6 +103,121 @@ def test_render_pdf_contains_sections_in_order(tmp_path):
     text = pymupdf.open(out).load_page(0).get_text()
     positions = [text.index(f"## {name}") for name in REQUIRED_SECTIONS]
     assert positions == sorted(positions)
+
+
+# ---------------------------------------------------------------------------
+# Clean letter body (FR-6.8, spec v1.5) — deterministic output-boundary
+# cleaning: PHI tokens restored from the stored original, citation brackets
+# stripped, stored body untouched.
+# ---------------------------------------------------------------------------
+
+CLEAN_SAMPLE_TEXT = (
+    "Date: 2026-11-20\n"
+    "Patient: Mary Example\n"                    # name span
+    "DOB: 1948-03-12\n"                           # dob span (date value)
+    "Address: 42 Elm Street, Stonebridge, ST 12345\n"  # address span
+    "Chief complaint: progressive difficulty walking after fall.\n"
+)
+
+# Offsets into CLEAN_SAMPLE_TEXT (verified by the tests themselves via slicing).
+NAME_SPAN = RedactionSpan(start=len("Date: 2026-11-20\nPatient: "),
+                          end=len("Date: 2026-11-20\nPatient: ") + len("Mary Example"),
+                          phi_type="name", token="[PATIENT_NAME]", rule_id="name-label-1")
+DOB_SPAN = RedactionSpan(
+    start=CLEAN_SAMPLE_TEXT.index("1948-03-12"),
+    end=CLEAN_SAMPLE_TEXT.index("1948-03-12") + len("1948-03-12"),
+    phi_type="dob", token="[DOB]", rule_id="dob-label-1")
+ADDR_SPAN = RedactionSpan(
+    start=CLEAN_SAMPLE_TEXT.index("42 Elm Street, Stonebridge, ST 12345"),
+    end=CLEAN_SAMPLE_TEXT.index("42 Elm Street, Stonebridge, ST 12345")
+    + len("42 Elm Street, Stonebridge, ST 12345"),
+    phi_type="address", token="[ADDRESS]", rule_id="address-1")
+CLEAN_SPANS = [NAME_SPAN, DOB_SPAN, ADDR_SPAN]
+
+# Sanity: the span slices really are the original PHI values (offset contract).
+assert CLEAN_SAMPLE_TEXT[NAME_SPAN.start:NAME_SPAN.end] == "Mary Example"
+assert CLEAN_SAMPLE_TEXT[DOB_SPAN.start:DOB_SPAN.end] == "1948-03-12"
+assert CLEAN_SAMPLE_TEXT[ADDR_SPAN.start:ADDR_SPAN.end] == \
+    "42 Elm Street, Stonebridge, ST 12345"
+
+BODY_WITH_TAGS = (
+    "## Request\n\n"
+    "[PATIENT_NAME] requires prior authorization for SNF admission "
+    "[referral.requested_setting].\n\n"
+    "## Clinical Summary\n\n"
+    "[PATIENT_NAME] reports progressive difficulty walking after fall, born "
+    "[DOB]. Functional mobility is level 4 [clinical.functional_mobility].\n\n"
+    "## Medical Necessity Criteria\n\n"
+    "Daily skilled nursing services are required [kb:snf_policy_v1#criteria-1].\n\n"
+    "## Requested Setting\n\n"
+    "The requested setting is a skilled nursing facility "
+    "[referral.requested_setting].\n\n"
+    "## Closing\n\n"
+    "We appreciate your prompt review of this request."
+)
+
+
+def test_clean_body_strips_kb_citation_tags():
+    out = letter.clean_letter_body(BODY_WITH_TAGS, CLEAN_SAMPLE_TEXT, CLEAN_SPANS)
+    assert "[kb:snf_policy_v1#criteria-1]" not in out
+    assert "[clinical.functional_mobility]" not in out
+    assert "[referral.requested_setting]" not in out
+
+
+def test_clean_body_strips_indexed_field_path_tags():
+    body = "Medication [patient.medications[0].drug] is continued [kb:irf_policy_v1#criteria-2]."
+    out = letter.clean_letter_body(body, "", [])
+    assert "[patient.medications[0].drug]" not in out
+    assert "[kb:irf_policy_v1#criteria-2]" not in out
+
+
+def test_clean_body_restores_phi_from_spans():
+    out = letter.clean_letter_body(BODY_WITH_TAGS, CLEAN_SAMPLE_TEXT, CLEAN_SPANS)
+    assert "Mary Example" in out
+    assert "1948-03-12" in out
+    assert "42 Elm Street, Stonebridge, ST 12345" in out
+    assert "[PATIENT_NAME]" not in out
+    assert "[DOB]" not in out
+    assert "[ADDRESS]" not in out
+
+
+def test_clean_body_restores_each_occurrence_in_order():
+    body = ("## Request\n\n[PATIENT_NAME] was referred by [PATIENT_NAME].\n\n"
+            "## Clinical Summary\n\n.\n\n## Medical Necessity Criteria\n\n.\n\n"
+            "## Requested Setting\n\n.\n\n## Closing\n\n.")
+    text = "\n\nPatient: Mary Example referred John Referral doctor.\n"
+    s1 = text.index("Mary Example")
+    s2 = text.index("John Referral")
+    spans = [
+        RedactionSpan(start=s1, end=s1 + len("Mary Example"), phi_type="name",
+                      token="[PATIENT_NAME]", rule_id="name-label-1"),
+        RedactionSpan(start=s2, end=s2 + len("John Referral"), phi_type="name",
+                      token="[PATIENT_NAME]", rule_id="name-label-1"),
+    ]
+    out = letter.clean_letter_body(body, text, spans)
+    assert "Mary Example was referred by John Referral" in out
+    assert "[PATIENT_NAME]" not in out
+
+
+def test_clean_body_leaves_non_citation_brackets_untouched():
+    body = ("## Request\n\nSee [appendix A] and [note: verify with patient] for details.\n\n"
+            "## Clinical Summary\n\n.\n\n## Medical Necessity Criteria\n\n.\n\n"
+            "## Requested Setting\n\n.\n\n## Closing\n\n.")
+    out = letter.clean_letter_body(body, "", [])
+    assert "[appendix A]" in out
+    assert "[note: verify with patient]" in out
+
+
+def test_clean_body_is_idempotent():
+    once = letter.clean_letter_body(BODY_WITH_TAGS, CLEAN_SAMPLE_TEXT, CLEAN_SPANS)
+    twice = letter.clean_letter_body(once, CLEAN_SAMPLE_TEXT, CLEAN_SPANS)
+    assert once == twice
+
+
+def test_clean_body_noop_without_spans_or_tags():
+    from test_qa import CLEAN_BODY
+
+    assert letter.clean_letter_body(CLEAN_BODY, "", []) == CLEAN_BODY
 
 
 # ---------------------------------------------------------------------------
