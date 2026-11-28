@@ -1,0 +1,158 @@
+{
+  "SYNTHETIC": true,
+  "eval": "letter",
+  "phase": 9,
+  "model": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+  "prompt_version": "draft_v1",
+  "n_referrals": 3,
+  "letter_results": [
+    {
+      "ref_id": "ref_002",
+      "source": "ref_002.pdf",
+      "template_id": "snf_v1",
+      "template_matches_expected": true,
+      "validation_issues": [],
+      "redaction_blocked": false,
+      "final_status": "qa_failed",
+      "final_qa_failures": [
+        {
+          "check": "QA-1",
+          "target": "claim[9]",
+          "reason": "claim has no sources"
+        }
+      ],
+      "attempts_used": 2,
+      "sections_present_and_in_order": true,
+      "sections_found": [
+        "Request",
+        "Clinical Summary",
+        "Medical Necessity Criteria",
+        "Requested Setting",
+        "Closing"
+      ],
+      "n_claims": 10,
+      "claims_with_sources": 9,
+      "claims_without_sources": [
+        "Thank you for your time and consideration of this prior authorization request."
+      ],
+      "attempt_details": [
+        {
+          "attempt": 1,
+          "status": "qa_failed",
+          "token_count": 2147,
+          "latency_ms": 32556
+        },
+        {
+          "attempt": 2,
+          "status": "qa_failed",
+          "token_count": 2520,
+          "latency_ms": 29747
+        }
+      ],
+      "wall_seconds": 62.4
+    },
+    {
+      "ref_id": "fhir_002",
+      "source": "fhir_002.json",
+      "template_id": "home_health_v1",
+      "template_matches_expected": true,
+      "validation_issues": [],
+      "redaction_blocked": false,
+      "final_status": "qa_failed",
+      "final_qa_failures": [
+        {
+          "check": "QA-1",
+          "target": "claim[11]",
+          "reason": "claim has no sources"
+        }
+      ],
+      "attempts_used": 2,
+      "sections_present_and_in_order": true,
+      "sections_found": [
+        "Request",
+        "Clinical Summary",
+        "Medical Necessity Criteria",
+        "Requested Setting",
+        "Closing"
+      ],
+      "n_claims": 12,
+      "claims_with_sources": 11,
+      "claims_without_sources": [
+        "Thank you for your time and consideration of this urgent request."
+      ],
+      "attempt_details": [
+        {
+          "attempt": 1,
+          "status": "qa_failed",
+          "token_count": 2127,
+          "latency_ms": 31328
+        },
+        {
+          "attempt": 2,
+          "status": "qa_failed",
+          "token_count": 2502,
+          "latency_ms": 28900
+        }
+      ],
+      "wall_seconds": 60.3
+    },
+    {
+      "ref_id": "ref_015",
+      "source": "ref_015.pdf",
+      "template_id": "irf_v1",
+      "template_matches_expected": true,
+      "validation_issues": [],
+      "redaction_blocked": false,
+      "final_status": "qa_failed",
+      "final_qa_failures": [
+        {
+          "check": "QA-1",
+          "target": "claim[10]",
+          "reason": "claim has no sources"
+        }
+      ],
+      "attempts_used": 2,
+      "sections_present_and_in_order": true,
+      "sections_found": [
+        "Request",
+        "Clinical Summary",
+        "Medical Necessity Criteria",
+        "Requested Setting",
+        "Closing"
+      ],
+      "n_claims": 11,
+      "claims_with_sources": 10,
+      "claims_without_sources": [
+        "We appreciate your timely review of this urgent request."
+      ],
+      "attempt_details": [
+        {
+          "attempt": 1,
+          "status": "qa_failed",
+          "token_count": 2054,
+          "latency_ms": 31354
+        },
+        {
+          "attempt": 2,
+          "status": "qa_failed",
+          "token_count": 2401,
+          "latency_ms": 26875
+        }
+      ],
+      "wall_seconds": 58.3
+    }
+  ],
+  "summary": {
+    "letters_passing_qa": 0.0,
+    "passing_on_first_attempt": 0,
+    "passed_after_one_revision": 0,
+    "required_sections_present_100": true,
+    "claims_with_at_least_one_source_100": false,
+    "targets": {
+      "required_sections_present": 1.0,
+      "claims_with_at_least_one_source": 1.0,
+      "revision": "report actual"
+    }
+  },
+  "note": "synthetic-set results; do not predict real-world performance (NFR-5/\u00a78.6)"
+}

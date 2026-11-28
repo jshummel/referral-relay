@@ -1,0 +1,205 @@
+{
+  "SYNTHETIC": true,
+  "eval": "redaction",
+  "phase": 9,
+  "n_snippets": 20,
+  "n_gold_spans": 53,
+  "n_detected_spans": 55,
+  "span_recall": 1.0,
+  "span_precision": 0.9636,
+  "targets": {
+    "span_recall": 0.95,
+    "span_precision": 0.9
+  },
+  "meets_targets": true,
+  "required_types_only": {
+    "span_recall": 1.0,
+    "span_precision": 0.9474,
+    "by_type": {
+      "name": {
+        "matched": 10,
+        "gold": 10,
+        "detected": 12
+      },
+      "ssn": {
+        "matched": 4,
+        "gold": 4,
+        "detected": 4
+      },
+      "dob": {
+        "matched": 6,
+        "gold": 6,
+        "detected": 6
+      },
+      "phone": {
+        "matched": 8,
+        "gold": 8,
+        "detected": 8
+      },
+      "mrn": {
+        "matched": 4,
+        "gold": 4,
+        "detected": 4
+      },
+      "address": {
+        "matched": 4,
+        "gold": 4,
+        "detected": 4
+      }
+    },
+    "note": "FR-2.1/FR-2.2 gating set (Phase 3: extended types measured, not gating)"
+  },
+  "runtime_seconds": 0.001,
+  "per_snippet": [
+    {
+      "id": "phi_001",
+      "gold_spans": 3,
+      "detected_spans": 3,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_002",
+      "gold_spans": 2,
+      "detected_spans": 2,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_003",
+      "gold_spans": 2,
+      "detected_spans": 2,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_004",
+      "gold_spans": 2,
+      "detected_spans": 2,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_005",
+      "gold_spans": 3,
+      "detected_spans": 3,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_006",
+      "gold_spans": 3,
+      "detected_spans": 3,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_007",
+      "gold_spans": 2,
+      "detected_spans": 2,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_008",
+      "gold_spans": 2,
+      "detected_spans": 2,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_009",
+      "gold_spans": 2,
+      "detected_spans": 2,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_010",
+      "gold_spans": 3,
+      "detected_spans": 3,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_011",
+      "gold_spans": 2,
+      "detected_spans": 2,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_012",
+      "gold_spans": 2,
+      "detected_spans": 3,
+      "missed": [],
+      "false_positives": [
+        {
+          "text": "Harbor Light",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "id": "phi_013",
+      "gold_spans": 4,
+      "detected_spans": 4,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_014",
+      "gold_spans": 2,
+      "detected_spans": 2,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_015",
+      "gold_spans": 3,
+      "detected_spans": 3,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_016",
+      "gold_spans": 2,
+      "detected_spans": 3,
+      "missed": [],
+      "false_positives": [
+        {
+          "text": "Cedar Point",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "id": "phi_017",
+      "gold_spans": 2,
+      "detected_spans": 2,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_018",
+      "gold_spans": 4,
+      "detected_spans": 4,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_019",
+      "gold_spans": 4,
+      "detected_spans": 4,
+      "missed": [],
+      "false_positives": []
+    },
+    {
+      "id": "phi_020",
+      "gold_spans": 4,
+      "detected_spans": 4,
+      "missed": [],
+      "false_positives": []
+    }
+  ]
+}
