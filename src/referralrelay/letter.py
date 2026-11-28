@@ -38,10 +38,14 @@ PDF_CREATION_DATE = "2026-11-27 00:00:00"  # fixed for NFR-2 byte-determinism
 # FR-6.8 (spec v1.5): citation tag shapes stripped from the clean body.
 # KB keys: kb:{doc_id}#{section}. Field paths: lowercase dotted segments with
 # optional [n] indices, as in intake field paths (e.g. patient.medications[0].drug).
+# The drafter may cite several paths in one bracket: [patient.age, patient.sex].
+_FIELD_PATH = r"[a-z][a-z0-9_]*(?:\.[a-z0-9_]+|\[\d+\])+"
 _KB_TAG_RE = re.compile(r"\[kb:[A-Za-z0-9_-]+#[A-Za-z0-9_-]+\]")
 _FIELD_TAG_RE = re.compile(
-    r"(?<![\w.])\[([a-z][a-z0-9_]*(?:\.[a-z0-9_]+|\[\d+\])+)](?![\w])"
+    rf"(?<![\w.])\[(?:{_FIELD_PATH}(?:,\s*{_FIELD_PATH})*)\](?![\w])"
 )
+_SPACE_BEFORE_PUNCT_RE = re.compile(r" +([.,;:!?)])")
+_MULTI_SPACE_RE = re.compile(r" {2,}")
 
 
 def _restore_phi(body: str, ingested_text: str, spans: list) -> str:
@@ -58,10 +62,14 @@ def _restore_phi(body: str, ingested_text: str, spans: list) -> str:
     token_re = re.compile(
         "|".join(re.escape(token) for token in sorted(queues, key=len, reverse=True))
     )
+    # The model may reuse a placeholder more often than the source has spans
+    # (e.g. [PATIENT_NAME] twice, one span); overflow occurrences repeat the
+    # last original value of that token type.
+    last_values = {token: queue[-1] for token, queue in queues.items()}
 
     def replace(match: re.Match) -> str:
         queue = queues[match.group(0)]
-        return queue.pop(0) if queue else match.group(0)
+        return queue.pop(0) if queue else last_values[match.group(0)]
 
     return token_re.sub(replace, body)
 
@@ -77,7 +85,10 @@ def clean_letter_body(body: str, ingested_text: str, spans: list) -> str:
     unchanged, cited body.
     """
     restored = _restore_phi(body, ingested_text, spans)
-    return _FIELD_TAG_RE.sub("", _KB_TAG_RE.sub("", restored))
+    stripped = _FIELD_TAG_RE.sub("", _KB_TAG_RE.sub("", restored))
+    # Tags are removed in place; tidy the spacing they leave behind.
+    stripped = _MULTI_SPACE_RE.sub(" ", stripped)
+    return _SPACE_BEFORE_PUNCT_RE.sub(r"\1", stripped)
 
 
 class DrafterDeps(BaseModel):

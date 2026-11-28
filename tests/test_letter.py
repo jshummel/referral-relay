@@ -200,6 +200,36 @@ def test_clean_body_restores_each_occurrence_in_order():
     assert "[PATIENT_NAME]" not in out
 
 
+def test_clean_body_repeats_token_for_repeated_occurrences():
+    """The model may reuse a placeholder more often than the source has
+    spans; overflow occurrences repeat the token's original value."""
+    body = ("## Request\n\n[PATIENT_NAME] needs SNF admission.\n\n"
+            "## Clinical Summary\n\n[PATIENT_NAME] is an 86-year-old female.\n\n"
+            "## Medical Necessity Criteria\n\n.\n\n"
+            "## Requested Setting\n\n.\n\n## Closing\n\n.")
+    text = "Patient: Iris Doe\n"
+    s = text.index("Iris Doe")
+    span = RedactionSpan(start=s, end=s + len("Iris Doe"), phi_type="name",
+                         token="[PATIENT_NAME]", rule_id="name-label-1")
+    out = letter.clean_letter_body(body, text, [span])
+    assert out.count("Iris Doe") == 2
+    assert "[PATIENT_NAME]" not in out
+
+
+def test_clean_body_strips_multi_source_tags_and_tidies_punctuation():
+    body = ("## Request\n\nAn 86-year-old female [patient.age, patient.sex] needs "
+            "SNF admission [referral.requested_setting] per "
+            "[kb:snf_policy_v1#criteria-1].\n\n"
+            "## Clinical Summary\n\n.\n\n## Medical Necessity Criteria\n\n.\n\n"
+            "## Requested Setting\n\n.\n\n## Closing\n\n.")
+    out = letter.clean_letter_body(body, "", [])
+    assert "[patient.age, patient.sex]" not in out
+    assert "[referral.requested_setting]" not in out
+    assert "[kb:snf_policy_v1#criteria-1]" not in out
+    assert "female needs" in out  # no leftover space around the removed tag
+    assert "SNF admission per." in out  # double space collapsed, period tidied
+
+
 def test_clean_body_leaves_non_citation_brackets_untouched():
     body = ("## Request\n\nSee [appendix A] and [note: verify with patient] for details.\n\n"
             "## Clinical Summary\n\n.\n\n## Medical Necessity Criteria\n\n.\n\n"
