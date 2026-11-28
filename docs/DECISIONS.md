@@ -234,3 +234,14 @@
   exposes a buildable R5 `medication` type (or a switch to an R4 pydantic-2
   validator). Documented in `evals/report.json` (publish row) and the final
   report (spec §8.6: measured values, limitations stated).
+
+
+## D34 — Clean letter rendering is a deterministic step after QA, not part of the stored letter (2026-11-28, agent)
+- Context: FR-6.8 (spec v1.5) requires the letter the patient/payer sees to have no `[FIELD]`/`[kb:...]` citation brackets and no un-restored redaction tokens. The stored `letter.body_markdown` must keep its inline citations (FR-6.4's machine-checkable traceability source).
+- Decision: `letter.clean_letter_body(body_markdown, ingested_text, spans)` runs at render time only (publish → letter.pdf, API detail → `body_clean`). It restores redaction tokens from `audit_redactions` spans + the original text (FIFO per token; overflow repeats the token's last original), strips KB/field citation tags (including multi-source `[a.b, c.d]`), and tidies the spacing the tags left. It never writes back to `letter_json`.
+- Consequence: the publish audit row records `clean_render: {spans_restored, body_cleaned}`; the stored body keeps tags; claims/sources stay the traceability view.
+
+## D35 — The redacted intake record is a redacted representation, never a redacted document (2026-11-28, agent)
+- Context: user request "remove Appendix B" turned out to be the wrong model: FR-2.2 already stores the *original* ingested text, and redaction is token replacement, not field removal — the record is fully restorable.
+- Decision: spec v1.5 adds the redact/ingest wording (FR-2.2/FR-2.4/FR-3.3 + Phase 3) instead of a field-removal appendix; no code change was needed for this item.
+- Consequence: "redacted" in this project always means token-replaced, restorable text.

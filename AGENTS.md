@@ -9,18 +9,20 @@ Kit status: CONFIGURED
 ReferralRelay is a self-contained reference implementation (explicitly not production) that
 converts unstructured pre-admission referrals (PDF or FHIR R4 JSON) into a validated intake
 record with source-backed provenance and a draft prior-authorization (PA) letter grounded in
-a local synthetic policy KB. Python 3.12 + uv, Pydantic AI agents (extractor, drafter) with a
+a local synthetic policy KB, rendered tag-free for patient/payer (FR-6.8). Python 3.12 + uv, Pydantic AI agents (extractor, drafter) with a
 deterministic QA gate, local llama-server inference (gemma-4-E4B chat :1234, EmbeddingGemma 2
 768-dim embedding :8081), ChromaDB, SQLite, FastAPI REST, MCP server (stdio), Streamlit review
-UI, FHIR R4 export. Single user: the project owner. `ReferralRelay_SPEC.md` (v1.4, approved)
+UI, FHIR R4 export. Single user: the project owner. `ReferralRelay_SPEC.md` (v1.5, owner review 2026-11-28)
 is the source of truth and overrides this file on conflict.
 
-**State: Phase 9 complete — all 9 phases done (spec §9).** Foundation, datasets,
+**State: Phase 10 (#1) complete (2026-11-28) — spec v1.5: clean letter rendering
+(`letter.clean_letter_body`, FR-6.8) + REST drag-and-drop upload (FR-10.5); all 9
+original phases done (spec §9).** Foundation, datasets,
 ingest/redact/audit, extractor (accuracy 0.981), validators V-1..V-6, retrieval
 (Recall@5 1.000), QA gate (QA-1..3), the FR-6 drafter, pipeline/publish + FHIR bundle
 (two-tier R5 validation, D33/D32), all three interfaces, final report
-(`evals/report.json`), and the Dockerfile (API + MCP image) are complete; 309 tests
-pass. 10GB of local model weights in `models/` (git-ignored). Measured letter eval
+(`evals/report.json`), and the Dockerfile (API + MCP image) are complete; 322 tests
+pass (Phase 10). 10GB of local model weights in `models/` (git-ignored). Measured letter eval
 honesty note: claims-with-source target MISSED (see `evals/letter_results.json`); redaction
 recall/precision 1.000/0.964 (both pass) after Phase-9 redaction fixes. Post-completion
 backlog: B1–B5 at the end of `docs/PROGRESS.md`.
@@ -30,7 +32,7 @@ backlog: B1–B5 at the end of `docs/PROGRESS.md`.
 - Model servers:  `launch/chat.sh` (:8080, D14 — not spec's 1234) + `launch/embedding.sh` (:8081), owner scripts — not run by agent; verify with `curl localhost:8080/v1/models` and `:8081`
 - Regenerate data: `.venv/bin/python data/generators/generate_all.py` — verified byte-identical (seed 42, NFR-2)
 - Run/dev:        `.venv/bin/uvicorn referralrelay.api:app_for_config --port 8000` + `.venv/bin/streamlit run ui/app.py` (MCP: `python -m referralrelay.mcp_server` over stdio)
-- Test all:       `.venv/bin/python -m pytest -q tests` — 309 passed (real-model tests, incl. the ~1–2 min REST e2e, deselect `tests/test_api.py::test_real_end_to_end_via_rest` for quick runs)
+- Test all:       `.venv/bin/python -m pytest -q tests` — 322 passed (real-model tests, incl. the ~1–2 min REST e2e, deselect `tests/test_api.py::test_real_end_to_end_via_rest` for quick runs)
 - Test one:       `.venv/bin/python -m pytest tests/<file>::<test>`
 - Lint:           `.venv/bin/ruff check src tests` — verified pass
 - Typecheck:      none in spec (ruff only)
@@ -43,7 +45,7 @@ Host tools (verified 2026-11-27): uv 0.10.9, Python 3.13.12 in `.venv` (host pyt
 no `nvidia-smi` (chat runs full-CPU, D14).
 
 ## Layout (spec §7.4; `[ ]` = not yet created)
-- `ReferralRelay_SPEC.md` — spec v1.4, source of truth (spec's own layout calls it `SPEC.md`)
+- `ReferralRelay_SPEC.md` — spec v1.5, source of truth (spec's own layout calls it `SPEC.md`)
 - `docs/` — kit facts (this set) + future `deploy.md`
 - `models/` — local GGUF weights; git-ignored; owner-provided; never modified
 - `src/referralrelay/` — `__init__.py`, `schemas.py`, `llm.py`, `ingest.py`, `redact.py`, `audit.py`, `extract.py`, `validate.py`, `kb.py`, `qa.py`, `letter.py`, `pipeline.py`, `publish.py` (+ FHIR bundle via `fhir_bundle.py`), `api.py`, `mcp_server.py`, `prompts/` (extract_v5, draft_v1)
