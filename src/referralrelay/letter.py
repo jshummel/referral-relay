@@ -12,6 +12,7 @@ attempt (FR-6.6). `render_letter_pdf` renders the final letter with fpdf2
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
@@ -33,6 +34,50 @@ from referralrelay.qa import REQUIRED_SECTIONS, run_qa
 from referralrelay.schemas import DraftLetter, IntakeRecord, QAReport, RetrievedChunk
 
 PDF_CREATION_DATE = "2026-11-27 00:00:00"  # fixed for NFR-2 byte-determinism
+
+# FR-6.8 (spec v1.5): citation tag shapes stripped from the clean body.
+# KB keys: kb:{doc_id}#{section}. Field paths: lowercase dotted segments with
+# optional [n] indices, as in intake field paths (e.g. patient.medications[0].drug).
+_KB_TAG_RE = re.compile(r"\[kb:[A-Za-z0-9_-]+#[A-Za-z0-9_-]+\]")
+_FIELD_TAG_RE = re.compile(
+    r"(?<![\w.])\[([a-z][a-z0-9_]*(?:\.[a-z0-9_]+|\[\d+\])+)](?![\w])"
+)
+
+
+def _restore_phi(body: str, ingested_text: str, spans: list) -> str:
+    """Replace each redaction token with the original value at the stored
+    span offsets (FR-2.4); later occurrences of a token take the next span
+    of that type in offset order. Unmatched tokens are left as-is."""
+    queues: dict[str, list[str]] = {}
+    for span in sorted(spans, key=lambda s: (s.start, s.end)):
+        original = ingested_text[span.start:span.end]
+        if original:
+            queues.setdefault(span.token, []).append(original)
+    if not queues:
+        return body
+    token_re = re.compile(
+        "|".join(re.escape(token) for token in sorted(queues, key=len, reverse=True))
+    )
+
+    def replace(match: re.Match) -> str:
+        queue = queues[match.group(0)]
+        return queue.pop(0) if queue else match.group(0)
+
+    return token_re.sub(replace, body)
+
+
+def clean_letter_body(body: str, ingested_text: str, spans: list) -> str:
+    """Deterministic clean letter body (FR-6.8, spec v1.5).
+
+    (a) restores each redaction token from the stored original text using the
+    stored span offsets, then (b) strips citation brackets (KB keys and dotted
+    intake field paths). Non-citation brackets are untouched. The stored
+    `body_markdown` is never modified — cleaning happens at the output
+    boundary only, so QA, audit, and traceability keep operating on the
+    unchanged, cited body.
+    """
+    restored = _restore_phi(body, ingested_text, spans)
+    return _FIELD_TAG_RE.sub("", _KB_TAG_RE.sub("", restored))
 
 
 class DrafterDeps(BaseModel):
@@ -174,13 +219,16 @@ def draft_letter(
     raise AssertionError("unreachable: loop returns on attempt 2")
 
 
-def render_letter_pdf(letter: DraftLetter, path: Path) -> Path:
-    """Render the letter to PDF (FR-6.7). Deterministic: fixed creation date."""
+def render_letter_pdf(letter: DraftLetter, path: Path, body: str | None = None) -> Path:
+    """Render the letter to PDF (FR-6.7, FR-6.8). Deterministic: fixed creation
+    date. `body` overrides the rendered text — publish passes the clean body
+    (citation brackets stripped, PHI restored); the stored `body_markdown`
+    keeps its inline citations."""
     pdf = FPDF()
     pdf.set_creation_date(datetime.strptime(PDF_CREATION_DATE, "%Y-%m-%d %H:%M:%S"))
     pdf.add_page()
     pdf.set_font("Helvetica", size=11)
-    pdf.multi_cell(0, 6, letter.body_markdown)
+    pdf.multi_cell(0, 6, body if body is not None else letter.body_markdown)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     pdf.output(str(path))

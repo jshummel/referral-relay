@@ -11,8 +11,16 @@ from pathlib import Path
 
 import pytest
 
-from referralrelay import pipeline, publish
-from referralrelay.schemas import DraftLetter, Issue, QAReport
+import pymupdf
+
+from referralrelay import audit, pipeline, publish
+from referralrelay.schemas import (
+    DraftLetter,
+    IngestedDoc,
+    Issue,
+    QAReport,
+    RedactionSpan,
+)
 
 GENERATED = Path(__file__).resolve().parents[1] / "data" / "generated"
 
@@ -86,3 +94,42 @@ def test_publish_blocks_error_issues(conn):
 def test_publish_unknown_doc(conn):
     with pytest.raises(publish.PublishError):
         publish.publish(conn, "ghost", published_dir=None)
+
+
+def test_publish_letter_pdf_is_clean(conn, tmp_path):
+    """FR-6.8: letter.pdf carries the clean body — no citation tags, PHI
+    restored from the stored spans — while the stored body keeps its tags."""
+    source_text = "Patient: Mary Example\nDOB: 1948-03-12\n"
+    ingested = IngestedDoc(doc_id="p5", source_type="pdf",
+                           sha256="y" * 64, text=source_text)
+    name_start = source_text.index("Mary Example")
+    span = RedactionSpan(start=name_start, end=name_start + len("Mary Example"),
+                         phi_type="name", token="[PATIENT_NAME]", rule_id="name-label-1")
+    body = ("## Request\n\n[PATIENT_NAME] needs SNF admission "
+            "[referral.requested_setting] per policy [kb:snf_policy_v1#criteria-1].\n\n"
+            "## Clinical Summary\n\n.\n\n## Medical Necessity Criteria\n\n.\n\n"
+            "## Requested Setting\n\n.\n\n## Closing\n\n.")
+    pipeline.save_state(
+        conn, "p5", status=pipeline.STATUS_REVIEW, source_type="pdf", sha256="y" * 64,
+        ingested=ingested,
+        record=json.loads(
+            (GENERATED / "referrals" / "ref_001_intake.json").read_text(encoding="utf-8")),
+        letter=DraftLetter(body_markdown=body, claims=[], template_id="snf",
+                           attempt=1, prompt_version="draft_v1", model_id="fake"),
+        qa_report=QAReport(status="pass", failures=[]))
+    audit.record_span(conn, span, doc_id="p5")
+
+    out = publish.publish(conn, "p5", published_dir=tmp_path / "published")
+    text = pymupdf.open(out).load_page(0).get_text()
+    assert "[kb:snf_policy_v1#criteria-1]" not in text
+    assert "[referral.requested_setting]" not in text
+    assert "[PATIENT_NAME]" not in text
+    assert "Mary Example" in text
+    # Stored body is unchanged (traceability source of truth).
+    assert "[kb:snf_policy_v1#criteria-1]" in \
+        pipeline.load_state(conn, "p5")["letter"]["body_markdown"]
+    # Audit row notes the clean render.
+    decision = conn.execute(
+        "SELECT decision FROM audit WHERE run_id = 'p5' AND stage = 'publish'"
+    ).fetchone()[0]
+    assert "clean_render" in decision

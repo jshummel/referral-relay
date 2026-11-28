@@ -18,9 +18,9 @@ from pathlib import Path
 
 from referralrelay import audit, pipeline
 from referralrelay.fhir_bundle import build_bundle, validate_bundle
-from referralrelay.letter import render_letter_pdf
+from referralrelay.letter import clean_letter_body, render_letter_pdf
 from referralrelay.llm import ROOT, load_config
-from referralrelay.schemas import DraftLetter, IntakeRecord
+from referralrelay.schemas import DraftLetter, IntakeRecord, RedactionSpan
 
 _RECORDS_DDL = """
 CREATE TABLE IF NOT EXISTS records (
@@ -39,6 +39,20 @@ class PublishError(Exception):
 def init_publish_tables(conn: sqlite3.Connection) -> None:
     conn.executescript(_RECORDS_DDL)
     conn.commit()
+
+
+def load_redaction_spans(conn: sqlite3.Connection, doc_id: str) -> list[RedactionSpan]:
+    """Stored PHI spans for one doc (FR-2.4), in offset order."""
+    rows = conn.execute(
+        "SELECT phi_type, start, end, token, rule_id FROM audit_redactions "
+        "WHERE doc_id = ? ORDER BY start ASC, end ASC",
+        (doc_id,),
+    ).fetchall()
+    return [
+        RedactionSpan(start=start, end=end, phi_type=phi_type,
+                      token=token, rule_id=rule_id)
+        for phi_type, start, end, token, rule_id in rows
+    ]
 
 
 def can_publish(state: dict) -> tuple[bool, str]:
@@ -75,6 +89,11 @@ def publish(
         raise PublishError(f"{doc_id} not publishable: {reason}")
 
     letter = DraftLetter.model_validate(state["letter"])
+    # FR-6.8: render the clean body (PHI restored from the stored original,
+    # citation brackets stripped). The stored body_markdown is untouched.
+    ingested_text = (state.get("ingested") or {}).get("text") or ""
+    spans = load_redaction_spans(conn, doc_id)
+    body_clean = clean_letter_body(letter.body_markdown, ingested_text, spans)
 
     # FR-11.3-11.4: build + validate the FHIR bundle before writing anything.
     # A validation failure aborts publish and leaves the record in review.
@@ -87,7 +106,7 @@ def publish(
     published_dir = Path(published_dir) if published_dir else ROOT / load_config()["paths"]["published"]
     out_dir = published_dir / doc_id
     out_dir.mkdir(parents=True, exist_ok=True)
-    letter_pdf = render_letter_pdf(letter, out_dir / "letter.pdf")
+    letter_pdf = render_letter_pdf(letter, out_dir / "letter.pdf", body=body_clean)
     (out_dir / "bundle.json").write_text(
         json.dumps(bundle, indent=2) + "\n", encoding="utf-8")  # FR-11.6
 
@@ -97,5 +116,7 @@ def publish(
     )
     pipeline.save_state(conn, doc_id, status=pipeline.STATUS_PUBLISHED)
     audit.log_event(conn, doc_id, "publish",
-                    decision={"letter_pdf": str(letter_pdf), "bundle": "bundle.json"})
+                    decision={"letter_pdf": str(letter_pdf), "bundle": "bundle.json",
+                              "clean_render": {"spans_restored": len(spans),
+                                                "body_cleaned": body_clean != letter.body_markdown}})
     return letter_pdf
