@@ -5,529 +5,34 @@
   "model": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
   "prompt_version": "extract_v5",
   "n_referrals": 20,
-  "complete": true,
-  "field_level_accuracy": 0.9813953488372092,
+  "complete": false,
+  "field_level_accuracy": 0.9560975609756097,
   "icd10_exact_match": 1.0,
   "targets": {
     "field_level_accuracy": 0.85,
     "icd10_exact_match": 0.9
   },
   "latency_ms": {
-    "mean": 57199.60764710031,
-    "median": 53036.10918350023,
-    "max": 90075.88621300238
+    "mean": 64506.70358821088,
+    "median": 53918.717299999116,
+    "max": 159260.37066499703
   },
   "tokens": {
-    "input_total": 46600,
-    "output_total": 22657
+    "input_total": 48442,
+    "output_total": 22050
   },
   "per_referral": [
     {
       "referral_id": "ref_001",
+      "input_sha256": "476d3543568e485629277ed0e189efb8ade7af13e7cfa2ae7c12ddfdca9c11dd",
       "field_comparisons": 24,
-      "field_matches": 24,
-      "field_accuracy": 1.0,
+      "field_matches": 23,
+      "field_accuracy": 0.9583333333333334,
       "icd10_codes_gold": [
         "I10"
       ],
       "icd10_codes_extracted": [
         "I10"
-      ],
-      "icd10_exact_match": true,
-      "misses": [],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 68811.34510899938,
-      "requests": 1,
-      "input_tokens": 2327,
-      "output_tokens": 1308
-    },
-    {
-      "referral_id": "ref_002",
-      "field_comparisons": 20,
-      "field_matches": 19,
-      "field_accuracy": 0.95,
-      "icd10_codes_gold": [
-        "I10"
-      ],
-      "icd10_codes_extracted": [
-        "I10"
-      ],
-      "icd10_exact_match": true,
-      "misses": [
-        {
-          "field": "referral.referring_provider",
-          "extracted": "None",
-          "gold": "Dr. June Ostrander, Lakeside Geriatrics"
-        }
-      ],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob",
-        "referral.referring_provider"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 54448.23984699906,
-      "requests": 1,
-      "input_tokens": 2319,
-      "output_tokens": 1174
-    },
-    {
-      "referral_id": "ref_003",
-      "field_comparisons": 26,
-      "field_matches": 25,
-      "field_accuracy": 0.9615384615384616,
-      "icd10_codes_gold": [
-        "E66.9",
-        "J44.1"
-      ],
-      "icd10_codes_extracted": [
-        "E66.9",
-        "J44.1"
-      ],
-      "icd10_exact_match": true,
-      "misses": [
-        {
-          "field": "referral.urgency",
-          "extracted": "None",
-          "gold": "urgent"
-        }
-      ],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob",
-        "referral.urgency"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 66201.18888700017,
-      "requests": 1,
-      "input_tokens": 2337,
-      "output_tokens": 1202
-    },
-    {
-      "referral_id": "ref_004",
-      "field_comparisons": 26,
-      "field_matches": 26,
-      "field_accuracy": 1.0,
-      "icd10_codes_gold": [
-        "E66.9",
-        "M17.11"
-      ],
-      "icd10_codes_extracted": [
-        "E66.9",
-        "M17.11"
-      ],
-      "icd10_exact_match": true,
-      "misses": [],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 76493.84552500123,
-      "requests": 1,
-      "input_tokens": 2336,
-      "output_tokens": 1517
-    },
-    {
-      "referral_id": "ref_005",
-      "field_comparisons": 20,
-      "field_matches": 20,
-      "field_accuracy": 1.0,
-      "icd10_codes_gold": [
-        "E11.9"
-      ],
-      "icd10_codes_extracted": [
-        "E11.9"
-      ],
-      "icd10_exact_match": true,
-      "misses": [],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 44167.489433999435,
-      "requests": 1,
-      "input_tokens": 2317,
-      "output_tokens": 907
-    },
-    {
-      "referral_id": "ref_006",
-      "field_comparisons": 28,
-      "field_matches": 28,
-      "field_accuracy": 1.0,
-      "icd10_codes_gold": [
-        "E66.9",
-        "I10",
-        "M54.5"
-      ],
-      "icd10_codes_extracted": [
-        "E66.9",
-        "I10",
-        "M54.5"
-      ],
-      "icd10_exact_match": true,
-      "misses": [],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 65352.94209099811,
-      "requests": 1,
-      "input_tokens": 2354,
-      "output_tokens": 1325
-    },
-    {
-      "referral_id": "ref_007",
-      "field_comparisons": 20,
-      "field_matches": 19,
-      "field_accuracy": 0.95,
-      "icd10_codes_gold": [
-        "J44.1",
-        "M17.11",
-        "M54.5"
-      ],
-      "icd10_codes_extracted": [
-        "J44.1",
-        "M17.11",
-        "M54.5"
-      ],
-      "icd10_exact_match": true,
-      "misses": [
-        {
-          "field": "referral.payer",
-          "extracted": "None",
-          "gold": "Cedar Point Health"
-        }
-      ],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob",
-        "referral.payer"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 51623.9785200014,
-      "requests": 1,
-      "input_tokens": 2340,
-      "output_tokens": 1138
-    },
-    {
-      "referral_id": "ref_008",
-      "field_comparisons": 20,
-      "field_matches": 20,
-      "field_accuracy": 1.0,
-      "icd10_codes_gold": [
-        "E11.9"
-      ],
-      "icd10_codes_extracted": [
-        "E11.9"
-      ],
-      "icd10_exact_match": true,
-      "misses": [],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 54878.59629000013,
-      "requests": 1,
-      "input_tokens": 2326,
-      "output_tokens": 1095
-    },
-    {
-      "referral_id": "ref_009",
-      "field_comparisons": 28,
-      "field_matches": 28,
-      "field_accuracy": 1.0,
-      "icd10_codes_gold": [
-        "E66.9",
-        "J44.1",
-        "Z96.82"
-      ],
-      "icd10_codes_extracted": [
-        "E66.9",
-        "J44.1",
-        "Z96.82"
-      ],
-      "icd10_exact_match": true,
-      "misses": [],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 90075.88621300238,
-      "requests": 1,
-      "input_tokens": 2356,
-      "output_tokens": 1668
-    },
-    {
-      "referral_id": "ref_010",
-      "field_comparisons": 16,
-      "field_matches": 16,
-      "field_accuracy": 1.0,
-      "icd10_codes_gold": [
-        "E66.9"
-      ],
-      "icd10_codes_extracted": [
-        "E66.9"
-      ],
-      "icd10_exact_match": true,
-      "misses": [],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 39613.0804630011,
-      "requests": 1,
-      "input_tokens": 2307,
-      "output_tokens": 814
-    },
-    {
-      "referral_id": "ref_011",
-      "field_comparisons": 26,
-      "field_matches": 26,
-      "field_accuracy": 1.0,
-      "icd10_codes_gold": [
-        "E11.9",
-        "I50.9"
-      ],
-      "icd10_codes_extracted": [
-        "E11.9",
-        "I50.9"
-      ],
-      "icd10_exact_match": true,
-      "misses": [],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 49896.00876500117,
-      "requests": 1,
-      "input_tokens": 2344,
-      "output_tokens": 1002
-    },
-    {
-      "referral_id": "ref_012",
-      "field_comparisons": 20,
-      "field_matches": 19,
-      "field_accuracy": 0.95,
-      "icd10_codes_gold": [
-        "M54.5"
-      ],
-      "icd10_codes_extracted": [
-        "M54.5"
-      ],
-      "icd10_exact_match": true,
-      "misses": [
-        {
-          "field": "clinical.allergies",
-          "extracted": "{''}",
-          "gold": "set()"
-        }
-      ],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 50189.70301599984,
-      "requests": 1,
-      "input_tokens": 2319,
-      "output_tokens": 1075
-    },
-    {
-      "referral_id": "ref_013",
-      "field_comparisons": 16,
-      "field_matches": 16,
-      "field_accuracy": 1.0,
-      "icd10_codes_gold": [
-        "I10"
-      ],
-      "icd10_codes_extracted": [
-        "I10"
-      ],
-      "icd10_exact_match": true,
-      "misses": [],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 42344.55425399938,
-      "requests": 1,
-      "input_tokens": 2316,
-      "output_tokens": 882
-    },
-    {
-      "referral_id": "ref_014",
-      "field_comparisons": 20,
-      "field_matches": 19,
-      "field_accuracy": 0.95,
-      "icd10_codes_gold": [
-        "E11.9"
-      ],
-      "icd10_codes_extracted": [
-        "E11.9"
-      ],
-      "icd10_exact_match": true,
-      "misses": [
-        {
-          "field": "referral.referring_provider",
-          "extracted": "None",
-          "gold": "Dr. Ada Patten, Meadowbrook Family Medicine"
-        }
-      ],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob",
-        "referral.referring_provider"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 49046.54259900053,
-      "requests": 1,
-      "input_tokens": 2321,
-      "output_tokens": 891
-    },
-    {
-      "referral_id": "ref_015",
-      "field_comparisons": 20,
-      "field_matches": 19,
-      "field_accuracy": 0.95,
-      "icd10_codes_gold": [
-        "E66.9",
-        "I10",
-        "M17.11"
-      ],
-      "icd10_codes_extracted": [
-        "E66.9",
-        "I10",
-        "M17.11"
-      ],
-      "icd10_exact_match": true,
-      "misses": [
-        {
-          "field": "referral.payer",
-          "extracted": "None",
-          "gold": "Stonebridge Select"
-        }
-      ],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob",
-        "referral.payer"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 67124.35765000191,
-      "requests": 1,
-      "input_tokens": 2336,
-      "output_tokens": 1120
-    },
-    {
-      "referral_id": "ref_016",
-      "field_comparisons": 24,
-      "field_matches": 24,
-      "field_accuracy": 1.0,
-      "icd10_codes_gold": [
-        "I10",
-        "I50.9",
-        "J44.1"
-      ],
-      "icd10_codes_extracted": [
-        "I10",
-        "I50.9",
-        "J44.1"
-      ],
-      "icd10_exact_match": true,
-      "misses": [],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 70382.98600900089,
-      "requests": 1,
-      "input_tokens": 2344,
-      "output_tokens": 1429
-    },
-    {
-      "referral_id": "ref_017",
-      "field_comparisons": 18,
-      "field_matches": 18,
-      "field_accuracy": 1.0,
-      "icd10_codes_gold": [
-        "I50.9",
-        "M17.11"
-      ],
-      "icd10_codes_extracted": [
-        "I50.9",
-        "M17.11"
-      ],
-      "icd10_exact_match": true,
-      "misses": [],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 51337.257587998465,
-      "requests": 1,
-      "input_tokens": 2326,
-      "output_tokens": 1010
-    },
-    {
-      "referral_id": "ref_018",
-      "field_comparisons": 20,
-      "field_matches": 19,
-      "field_accuracy": 0.95,
-      "icd10_codes_gold": [
-        "E11.9",
-        "J44.1",
-        "M54.5"
-      ],
-      "icd10_codes_extracted": [
-        "E11.9",
-        "J44.1",
-        "M54.5"
-      ],
-      "icd10_exact_match": true,
-      "misses": [
-        {
-          "field": "referral.payer",
-          "extracted": "None",
-          "gold": "Stonebridge Select"
-        }
-      ],
-      "redaction_problems": [],
-      "missing_information": [
-        "patient.dob",
-        "referral.payer"
-      ],
-      "injection_patterns": [],
-      "latency_ms": 61266.54071699886,
-      "requests": 1,
-      "input_tokens": 2337,
-      "output_tokens": 1139
-    },
-    {
-      "referral_id": "ref_019",
-      "field_comparisons": 18,
-      "field_matches": 17,
-      "field_accuracy": 0.9444444444444444,
-      "icd10_codes_gold": [
-        "J44.1",
-        "M54.5"
-      ],
-      "icd10_codes_extracted": [
-        "J44.1",
-        "M54.5"
       ],
       "icd10_exact_match": true,
       "misses": [
@@ -543,13 +48,571 @@
         "referral.urgency"
       ],
       "injection_patterns": [],
-      "latency_ms": 42032.33825800271,
+      "latency_ms": 58081.78677700198,
       "requests": 1,
-      "input_tokens": 2317,
-      "output_tokens": 920
+      "input_tokens": 2374,
+      "output_tokens": 1225
+    },
+    {
+      "referral_id": "ref_002",
+      "input_sha256": "ffddf951af9976fa9661b4448cd28c14bac07caebbad32f0ee531f916b71c339",
+      "field_comparisons": 20,
+      "field_matches": 19,
+      "field_accuracy": 0.95,
+      "icd10_codes_gold": [
+        "I10"
+      ],
+      "icd10_codes_extracted": [
+        "I10"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.urgency",
+          "extracted": "None",
+          "gold": "routine"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.urgency"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 106233.39166400183,
+      "requests": 1,
+      "input_tokens": 2360,
+      "output_tokens": 940
+    },
+    {
+      "referral_id": "ref_003",
+      "input_sha256": "498f378a94ebc9e6f0a07f08d2de930f16180e73430e98a699327646a9c21d90",
+      "field_comparisons": 26,
+      "field_matches": 25,
+      "field_accuracy": 0.9615384615384616,
+      "icd10_codes_gold": [
+        "E66.9",
+        "J44.1"
+      ],
+      "icd10_codes_extracted": [
+        "E66.9",
+        "J44.1"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.referring_provider",
+          "extracted": "None",
+          "gold": "Dr. Ada Patten, Meadowbrook Family Medicine"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.referring_provider"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 53211.09586100283,
+      "requests": 1,
+      "input_tokens": 2421,
+      "output_tokens": 1215
+    },
+    {
+      "referral_id": "ref_004",
+      "input_sha256": "4f23f5dd79409921eefce8f04bb154cb8865a40f3f76048fbec579d2a9a84628",
+      "field_comparisons": 26,
+      "field_matches": 25,
+      "field_accuracy": 0.9615384615384616,
+      "icd10_codes_gold": [
+        "E66.9",
+        "M17.11"
+      ],
+      "icd10_codes_extracted": [
+        "E66.9",
+        "M17.11"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.referring_provider",
+          "extracted": "None",
+          "gold": "Dr. Ida Wren, Cedar Hollow Clinic"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.referring_provider"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 60895.412956000655,
+      "requests": 1,
+      "input_tokens": 2401,
+      "output_tokens": 1233
+    },
+    {
+      "referral_id": "ref_005",
+      "input_sha256": "e2e36364627186dc2ff6cac8e2649871aca788e03cd39de92610efaf7afa9ff2",
+      "field_comparisons": 20,
+      "field_matches": 19,
+      "field_accuracy": 0.95,
+      "icd10_codes_gold": [
+        "E11.9"
+      ],
+      "icd10_codes_extracted": [
+        "E11.9"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.payer",
+          "extracted": "None",
+          "gold": "Stonebridge Select"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.payer"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 159260.37066499703,
+      "requests": 1,
+      "input_tokens": 2355,
+      "output_tokens": 1096
+    },
+    {
+      "referral_id": "ref_006",
+      "input_sha256": "6d6f3366c07100264c90d9a212dead4c08f529a1024e3b5e75c99e1b015ded55",
+      "field_comparisons": 28,
+      "field_matches": 27,
+      "field_accuracy": 0.9642857142857143,
+      "icd10_codes_gold": [
+        "E66.9",
+        "I10",
+        "M54.5"
+      ],
+      "icd10_codes_extracted": [
+        "E66.9",
+        "I10",
+        "M54.5"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.referring_provider",
+          "extracted": "None",
+          "gold": "Dr. Leo Bramble, Riverton Internal Medicine"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.referring_provider"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 78438.11265100157,
+      "requests": 1,
+      "input_tokens": 2431,
+      "output_tokens": 1196
+    },
+    {
+      "referral_id": "ref_007",
+      "input_sha256": "2276a18d89e045bc3fe6311b834fe4067eac9156868dabd7e8d11889d7339a35",
+      "field_comparisons": 20,
+      "field_matches": 20,
+      "field_accuracy": 1.0,
+      "icd10_codes_gold": [
+        "J44.1",
+        "M17.11",
+        "M54.5"
+      ],
+      "icd10_codes_extracted": [
+        "J44.1",
+        "M17.11",
+        "M54.5"
+      ],
+      "icd10_exact_match": true,
+      "misses": [],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 56349.145293999754,
+      "requests": 1,
+      "input_tokens": 2394,
+      "output_tokens": 1144
+    },
+    {
+      "referral_id": "ref_008",
+      "input_sha256": "47aacc6e419ac1547a3162e0b5fb74519a7827b93498121203ee9fb56adab1a7",
+      "field_comparisons": 20,
+      "field_matches": 19,
+      "field_accuracy": 0.95,
+      "icd10_codes_gold": [
+        "E11.9"
+      ],
+      "icd10_codes_extracted": [
+        "E11.9"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.payer",
+          "extracted": "None",
+          "gold": "Cedar Point Health"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.payer"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 40440.39544599946,
+      "requests": 1,
+      "input_tokens": 2365,
+      "output_tokens": 959
+    },
+    {
+      "referral_id": "ref_009",
+      "input_sha256": "840db0f2e26abc3922c23423f6abc55813833159e667382f88944c98351dc6de",
+      "field_comparisons": 28,
+      "field_matches": 28,
+      "field_accuracy": 1.0,
+      "icd10_codes_gold": [
+        "E66.9",
+        "J44.1",
+        "Z96.82"
+      ],
+      "icd10_codes_extracted": [
+        "E66.9",
+        "J44.1",
+        "Z96.82"
+      ],
+      "icd10_exact_match": true,
+      "misses": [],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 74805.64099200274,
+      "requests": 1,
+      "input_tokens": 2383,
+      "output_tokens": 1674
+    },
+    {
+      "referral_id": "ref_010",
+      "input_sha256": "4e4856569965f0afc8301d296f2c2363efcb42d8eea13c0bf3e5ddc185229921",
+      "field_comparisons": 16,
+      "field_matches": 15,
+      "field_accuracy": 0.9375,
+      "icd10_codes_gold": [
+        "E66.9"
+      ],
+      "icd10_codes_extracted": [
+        "E66.9"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.referring_provider",
+          "extracted": "None",
+          "gold": "Dr. June Ostrander, Lakeside Geriatrics"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.referring_provider"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 33575.291229997674,
+      "requests": 1,
+      "input_tokens": 2322,
+      "output_tokens": 760
+    },
+    {
+      "referral_id": "ref_011",
+      "input_sha256": "7532248d75708865159fa4886672d0e096f29e5c9b1068822d6d4b6dae8fd2a0",
+      "field_comparisons": 26,
+      "field_matches": 26,
+      "field_accuracy": 1.0,
+      "icd10_codes_gold": [
+        "E11.9",
+        "I50.9"
+      ],
+      "icd10_codes_extracted": [
+        "E11.9",
+        "I50.9"
+      ],
+      "icd10_exact_match": true,
+      "misses": [],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 86776.6801200014,
+      "requests": 1,
+      "input_tokens": 2398,
+      "output_tokens": 1521
+    },
+    {
+      "referral_id": "ref_012",
+      "input_sha256": "5bdcc0b9677c3eaaf65bb12344f9ea3b85c14eb9e4337f542a83aa481ebfb0df",
+      "field_comparisons": 20,
+      "field_matches": 19,
+      "field_accuracy": 0.95,
+      "icd10_codes_gold": [
+        "M54.5"
+      ],
+      "icd10_codes_extracted": [
+        "M54.5"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.referring_provider",
+          "extracted": "None",
+          "gold": "Dr. Sam Quill, Hilltop Primary Care"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.referring_provider"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 42315.13368499873,
+      "requests": 1,
+      "input_tokens": 2377,
+      "output_tokens": 960
+    },
+    {
+      "referral_id": "ref_013",
+      "input_sha256": "5c4ffa25795f49b59234fa8e07a6059bdfca8982c6c358c047b9a9a5a942daad",
+      "field_comparisons": 16,
+      "field_matches": 11,
+      "field_accuracy": 0.6875,
+      "icd10_codes_gold": [
+        "I10"
+      ],
+      "icd10_codes_extracted": [
+        "I10"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.referring_provider",
+          "extracted": "None",
+          "gold": "Dr. Sam Quill, Hilltop Primary Care"
+        },
+        {
+          "field": "referral.urgency",
+          "extracted": "None",
+          "gold": "semi-urgent"
+        },
+        {
+          "field": "referral.requested_setting",
+          "extracted": "None",
+          "gold": "Home health"
+        },
+        {
+          "field": "referral.payer",
+          "extracted": "None",
+          "gold": "Cedar Point Health"
+        },
+        {
+          "field": "referral.expected_admit_date",
+          "extracted": "None",
+          "gold": "2026-10-15"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.referring_provider",
+        "referral.urgency",
+        "referral.requested_setting",
+        "referral.payer",
+        "referral.expected_admit_date"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 96367.59084399819,
+      "requests": 2,
+      "input_tokens": 5588,
+      "output_tokens": 2045
+    },
+    {
+      "referral_id": "ref_014",
+      "input_sha256": "c5e1b823fc6db3370d6329575ac991750d44e21d53d2ce4f6dda5ad8beabf372",
+      "field_comparisons": 20,
+      "field_matches": 20,
+      "field_accuracy": 1.0,
+      "icd10_codes_gold": [
+        "E11.9"
+      ],
+      "icd10_codes_extracted": [
+        "E11.9"
+      ],
+      "icd10_exact_match": true,
+      "misses": [],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 51227.70517800018,
+      "requests": 1,
+      "input_tokens": 2361,
+      "output_tokens": 1103
+    },
+    {
+      "referral_id": "ref_015",
+      "error": "ModelServerError: status_code: 500, model_name: gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf, body: {'code': 500, 'message': 'The model produced output that does not match the expected peg-gemma4 format', 'type': 'server_error'}"
+    },
+    {
+      "referral_id": "ref_016",
+      "input_sha256": "adedaa1c8ec2f5633d57dd4369642a669ada66c8d4aceef1a43df2c2621632bd",
+      "field_comparisons": 24,
+      "field_matches": 23,
+      "field_accuracy": 0.9583333333333334,
+      "icd10_codes_gold": [
+        "I10",
+        "I50.9",
+        "J44.1"
+      ],
+      "icd10_codes_extracted": [
+        "I10",
+        "I50.9",
+        "J44.1"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.urgency",
+          "extracted": "None",
+          "gold": "routine"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.urgency"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 53918.717299999116,
+      "requests": 1,
+      "input_tokens": 2381,
+      "output_tokens": 1232
+    },
+    {
+      "referral_id": "ref_017",
+      "input_sha256": "4188959d5876bc32514b145de468675066d6af186faec915171dcba3b68d1cf4",
+      "field_comparisons": 18,
+      "field_matches": 17,
+      "field_accuracy": 0.9444444444444444,
+      "icd10_codes_gold": [
+        "I50.9",
+        "M17.11"
+      ],
+      "icd10_codes_extracted": [
+        "I50.9",
+        "M17.11"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.referring_provider",
+          "extracted": "None",
+          "gold": "Dr. Sam Quill, Hilltop Primary Care"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.referring_provider"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 45254.92354400194,
+      "requests": 1,
+      "input_tokens": 2383,
+      "output_tokens": 1028
+    },
+    {
+      "referral_id": "ref_018",
+      "input_sha256": "abe4cef35bf8e5214ddaa802a1d22a87adc42bf46cdd196e7a6e0af318199b80",
+      "field_comparisons": 20,
+      "field_matches": 19,
+      "field_accuracy": 0.95,
+      "icd10_codes_gold": [
+        "E11.9",
+        "J44.1",
+        "M54.5"
+      ],
+      "icd10_codes_extracted": [
+        "E11.9",
+        "J44.1",
+        "M54.5"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.payer",
+          "extracted": "None",
+          "gold": "Stonebridge Select"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.payer"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 47790.90118000022,
+      "requests": 1,
+      "input_tokens": 2373,
+      "output_tokens": 946
+    },
+    {
+      "referral_id": "ref_019",
+      "input_sha256": "532af7bf88c06806721426d1c59fe149ae84a99f5b5e743538dddf8764ae8632",
+      "field_comparisons": 18,
+      "field_matches": 17,
+      "field_accuracy": 0.9444444444444444,
+      "icd10_codes_gold": [
+        "J44.1",
+        "M54.5"
+      ],
+      "icd10_codes_extracted": [
+        "J44.1",
+        "M54.5"
+      ],
+      "icd10_exact_match": true,
+      "misses": [
+        {
+          "field": "referral.expected_admit_date",
+          "extracted": "None",
+          "gold": "2026-10-13"
+        }
+      ],
+      "redaction_problems": [],
+      "missing_information": [
+        "patient.dob",
+        "referral.expected_admit_date"
+      ],
+      "injection_patterns": [],
+      "latency_ms": 38474.962191001396,
+      "requests": 1,
+      "input_tokens": 2399,
+      "output_tokens": 861
     },
     {
       "referral_id": "ref_020",
+      "input_sha256": "8889d88e41afc8cb2a5a3fd59d52f93c9cd8dca3f03c3a3ee7c72e37a56df5b3",
       "field_comparisons": 20,
       "field_matches": 20,
       "field_accuracy": 1.0,
@@ -566,10 +629,10 @@
         "patient.dob"
       ],
       "injection_patterns": [],
-      "latency_ms": 48705.271707000065,
+      "latency_ms": 42210.11059800003,
       "requests": 1,
-      "input_tokens": 2321,
-      "output_tokens": 1041
+      "input_tokens": 2376,
+      "output_tokens": 912
     }
   ]
 }

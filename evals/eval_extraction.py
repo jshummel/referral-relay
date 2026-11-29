@@ -15,9 +15,9 @@ before the model sees them (D21), so the expected outputs are the
 deterministic assertions, not measured against the gold values.
 
 The run is resumable: successful per-referral entries from a prior run with the
-same model + prompt version are reused, and results are saved after every
-referral so a crash or timeout loses nothing. A failing referral is recorded
-with its error and the run continues.
+same model + prompt version AND the same input bytes (per-entry sha256) are
+reused, and results are saved after every referral so a crash or timeout loses
+nothing. A failing referral is recorded with its error and the run continues.
 
 Manual run (chat server must be up):
     .venv/bin/python -u evals/eval_extraction.py
@@ -27,6 +27,7 @@ Writes evals/extraction_results.json.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import statistics
 import sys
@@ -118,6 +119,10 @@ def _compare_leaves(record: IntakeRecord, gold: IntakeRecord) -> list[tuple[str,
     return out
 
 
+def _input_sha256(ref_id: str) -> str:
+    return hashlib.sha256((REFERRALS / f"{ref_id}.pdf").read_bytes()).hexdigest()
+
+
 def _icd10_set(record: IntakeRecord) -> set[str]:
     return {d.icd10 for d in record.clinical.diagnoses}
 
@@ -164,6 +169,7 @@ def _process_one(ref_id: str) -> dict:
             print(f"    redaction {prob}")
     return {
         "referral_id": ref_id,
+        "input_sha256": _input_sha256(ref_id),
         "field_comparisons": len(comparisons),
         "field_matches": len(comparisons) - len(misses),
         "field_accuracy": (len(comparisons) - len(misses)) / len(comparisons),
@@ -193,9 +199,17 @@ def _load_previous() -> dict:
     cfg = load_config()["llm"]
     if prev.get("model") != cfg["model"] or prev.get("prompt_version") != PROMPT_VERSIONS["extract"]:
         return {}
+    reused = {}
+    for r in prev.get("per_referral", []):
+        ref_id = r["referral_id"]
+        # A regenerated input (different bytes) invalidates the cached entry.
+        if r.get("input_sha256") == _input_sha256(ref_id):
+            reused[ref_id] = r
+    if not reused:
+        return {}
     return {
-        r["referral_id"]: r
-        for r in prev.get("per_referral", [])
+        ref_id: r
+        for ref_id, r in reused.items()
         if "error" not in r and not r.get("redaction_problems")
     }
 
