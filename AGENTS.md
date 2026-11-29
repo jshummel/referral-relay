@@ -12,10 +12,10 @@ record with source-backed provenance and a draft prior-authorization (PA) letter
 a local synthetic policy KB, rendered tag-free for patient/payer (FR-6.8). Python 3.12 + uv, Pydantic AI agents (extractor, drafter) with a
 deterministic QA gate, local llama-server inference (gemma-4-E4B chat :1234, EmbeddingGemma 2
 768-dim embedding :8081), ChromaDB, SQLite, FastAPI REST, MCP server (stdio), Streamlit review
-UI, FHIR R4 export. Single user: the project owner. `ReferralRelay_SPEC.md` (v1.5, owner review 2026-11-28)
+UI, FHIR R4 export. Single user: the project owner. `ReferralRelay_SPEC.md` (v1.6, owner review 2026-11-29)
 is the source of truth and overrides this file on conflict.
 
-**State: Phase 10 (#1) complete (2026-11-28) — spec v1.5: clean letter rendering
+**State: Phase 10 (#1) complete (2026-11-28) + post-completion letter/data pass (2026-11-29) — spec v1.6: professional PA-letter PDF layout (D38), enriched synthetic referral letters (D39); clean letter rendering
 (`letter.clean_letter_body`, FR-6.8) + REST drag-and-drop upload (FR-10.5); all 9
 original phases done (spec §9).** Foundation, datasets,
 ingest/redact/audit, extractor (accuracy 0.981), validators V-1..V-6, retrieval
@@ -45,7 +45,7 @@ Host tools (verified 2026-11-27): uv 0.10.9, Python 3.13.12 in `.venv` (host pyt
 no `nvidia-smi` (chat runs full-CPU, D14).
 
 ## Layout (spec §7.4; `[ ]` = not yet created)
-- `ReferralRelay_SPEC.md` — spec v1.5, source of truth (spec's own layout calls it `SPEC.md`)
+- `ReferralRelay_SPEC.md` — spec v1.6, source of truth (spec's own layout calls it `SPEC.md`)
 - `docs/` — kit facts (this set) + future `deploy.md`
 - `models/` — local GGUF weights; git-ignored; owner-provided; never modified
 - `src/referralrelay/` — `__init__.py`, `schemas.py`, `llm.py`, `ingest.py`, `redact.py`, `audit.py`, `extract.py`, `validate.py`, `kb.py`, `qa.py`, `letter.py`, `pipeline.py`, `publish.py` (+ FHIR bundle via `fhir_bundle.py`), `api.py`, `mcp_server.py`, `prompts/` (extract_v5, draft_v1)

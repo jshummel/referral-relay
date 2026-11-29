@@ -1,8 +1,8 @@
 # ReferralRelay: Referral-to-Prior-Authorization Pipeline
 
-**Specification v1.5**
+**Specification v1.6**
 **Status:** Approved for build
-**Date:** 2026-11-27
+**Date:** 2026-11-29
 **Owner:** [Name]
 
 ---
@@ -200,7 +200,7 @@ Any error-severity issue routes the referral to review and blocks automatic adva
 | FR-6.4 | Inline citations appear in brackets in the **stored** letter text (`body_markdown`), for example `[kb:snf_policy_v1#criteria-2]`, and remain there as the traceability source for FR-6.3 and QA-1. Published outputs (the letter PDF and the UI letter area) render a **clean body** instead: citation brackets removed and redacted PHI values restored (FR-6.8). |
 | FR-6.5 | **Revision round.** If the QA gate fails, the drafter receives the structured failure list and the prior draft, and produces one revised draft. The QA gate runs again. Both attempts are written to the audit log. |
 | FR-6.6 | If the revised draft also fails, the letter status is `qa_failed` and it is routed to review. There is no third attempt. |
-| FR-6.7 | Render the final letter to PDF with `fpdf2`. The PDF is rendered from the clean body (FR-6.8), not the stored `body_markdown`. |
+| FR-6.7 | Render the final letter to PDF with `fpdf2`. The PDF is rendered from the clean body (FR-6.8), not the stored `body_markdown`. The PDF uses a professional PA-letter layout: letterhead (referring provider/practice, bold, over a rule), payer addressee block with "Prior Authorization Department", a bold **RE:** block with patient name and DOB, a salutation, section headings rendered as styled text (never as literal markdown), justified body, a signature block ("Sincerely," + provider), and a centered SYNTHETIC footer (C4). Framing uses intake-record fields only — no addresses, NPIs, or member IDs are invented (D38). |
 | FR-6.8 | **PHI restoration at the output boundary.** The clean letter body is computed deterministically: each redaction token in the stored body is replaced by the original value at the stored span offsets of the ingested source text (one row per span, FR-2.4), then citation brackets (KB citation keys and dotted intake field paths) are removed. The stored `body_markdown` is never modified, so QA, audit, and traceability (NFR-3) operate on the unchanged, cited body. The same clean body is used for the letter PDF and the UI letter area. |
 
 **Output:** `DraftLetter { body_markdown, claims[], template_id, attempt, prompt_version, model_id }`
@@ -415,7 +415,7 @@ The generators in `data/generators/` run with a fixed seed of `42` and produce e
 | Planted-claim letters | 4 | Expected QA-1 or QA-2 failure | QA-gate evaluation |
 | Injection referrals | 2 | Record unchanged, flag raised | Injection handling |
 
-Patient names come from a fixed list of obviously fictional names. Diagnoses use valid ICD-10 codes from the bundled subset. Payers and facilities are fictional. Every file includes `SYNTHETIC: true`.
+Patient names come from a fixed list of obviously fictional names. Diagnoses use valid ICD-10 codes from the bundled subset. Payers and facilities are fictional. Referral letters carry realistic clinical context — comorbidities, prior hospitalizations, and vitals — from fixed pools (D39). Every file includes `SYNTHETIC: true`.
 
 ---
 
@@ -582,6 +582,8 @@ A level is extracted only when the source text states it, or describes the behav
 | D13 | Chat model | gemma-4-E4B-it-qat, text-only, with MTP draft model | Matches the owner's hardware and launch configuration; no projector loaded |
 | D34 | Clean letter output at the boundary (FR-6.8) | Stored `body_markdown` keeps inline citations; a deterministic function restores PHI spans from the stored ingested text and strips citation brackets for the PDF and UI | Keeps QA, audit, and NFR-3 traceability intact while making the published letter formal and sendable |
 | D35 | UI upload via native browser drag-and-drop | Streamlit `st.file_uploader` posting multipart to FR-8.1 | The UI stays a pure REST client (FR-10.4); no extra endpoint or server-side session state |
+| D38 | Professional PA-letter layout in the published PDF (FR-6.7) | `render_letter_pdf` gains an optional `record` frame: letterhead, payer addressee, RE: block, salutation, signature, SYNTHETIC footer; framing from intake-record fields only | The published letter reads as a real prior-authorization letter; no invented addresses/NPIs/member IDs; the stored draft stays markdown for the UI |
+| D39 | Enriched synthetic referral letters (data-alt adoption) | Referral generator gains comorbidity, prior-hospitalization, and vitals pools; regenerated with seed 42 | More realistic clinical context for extraction and drafting; spec §7.5 counts unchanged |
 
 ---
 

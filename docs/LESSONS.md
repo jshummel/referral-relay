@@ -36,3 +36,5 @@
 - FastAPI sync endpoints: don't use the DB connection after the `finally: c.close()` block — compute derived fields (like `body_clean`) inside the `try`.
 - A word followed by a period at sentence end defeats a citation-tag regex with a `(?![\w.])` trailing guard; drop the `.` from the guard and rely on the bracket.
 - The 4B drafter drops list indices in field-path sources (`clinical.diagnoses.description`) unless the prompt shows an indexed example — draft_v3 includes `clinical.diagnoses[0].icd10` and the miss disappeared.
+- The extractor model can double-nest the provenance map (`provenance.provenance.referral.*`), leaving keys with a redundant `provenance.` prefix after the D23 flatten; strip leading `provenance.` segments in the repair (flat keys win) or provenance membership assertions silently miss.
+- Resumable evals must key cache reuse on input identity (sha256), not just model+prompt version — after regenerating data, eval_extraction.py silently reported pre-regeneration numbers ("reused from previous run" × 20).
