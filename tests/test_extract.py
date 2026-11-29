@@ -19,7 +19,7 @@ from referralrelay.extract import (
     detect_injections,
 )
 from referralrelay.ingest import ingest_file
-from referralrelay.llm import load_config
+from referralrelay.llm import AgentCall, AgentCallMetrics, load_config
 from referralrelay.redact import redact_text
 from referralrelay.schemas import IntakeRecord, PageText
 
@@ -77,6 +77,52 @@ def test_temperature_is_zero():
 
 
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Deterministic backfill (D5): fields the model dropped but that are
+# recoverable from the redacted text itself (protected-label lines are
+# never masked, so they carry the original value)
+# ---------------------------------------------------------------------------
+
+
+def _fake_record(referring_provider=None):
+    return IntakeRecord.model_validate({
+        "patient": {"name": "[PATIENT_NAME]"},
+        "clinical": {},
+        "referral": {"referring_provider": referring_provider},
+    })
+
+
+def _run_fake_extract(monkeypatch, record):
+    from referralrelay import llm
+    from referralrelay.extract import extract
+
+    ingested = ingest_file(GENERATED / "referrals" / "ref_004.pdf")
+    redacted = redact_text(ingested.text, doc_id=ingested.doc_id)
+
+    def fake(agent, prompt, deps, **kwargs):
+        return AgentCall(data=record, model_id="test", prompt_version="test",
+                         metrics=AgentCallMetrics(latency_ms=1.0, requests=1,
+                                                  input_tokens=1, output_tokens=1))
+
+    monkeypatch.setattr(llm, "run_agent", fake)
+    return extract(ingested, redacted).record
+
+
+def test_referring_provider_backfilled_from_redacted_line(monkeypatch):
+    """The `Referring provider:` line is a protected label (FR-2.2), so the
+    provider is visible in the redacted text; recover it when the model
+    left the field null."""
+    fixture = load_referral("referrals", "ref_004")
+    record = _run_fake_extract(monkeypatch, _fake_record())
+    assert record.referral.referring_provider == fixture.intake.referral.referring_provider
+    assert "referral.referring_provider" not in record.missing_information
+
+
+def test_referring_provider_backfill_does_not_overwrite(monkeypatch):
+    record = _run_fake_extract(monkeypatch, _fake_record(referring_provider="Dr. Kept Value"))
+    assert record.referral.referring_provider == "Dr. Kept Value"
+
+
 # Integration: one real extraction against the local chat server
 # ---------------------------------------------------------------------------
 

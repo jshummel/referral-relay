@@ -153,6 +153,31 @@ def test_clean_letter_passes():
 # ---------------------------------------------------------------------------
 
 
+def test_body_literal_null_fails():
+    """A redacted field arrives at the drafter as null; the letter must use
+    the typed token (restored at the FR-6.8 boundary), never the word null."""
+    bad = CLEAN_BODY.replace(
+        "This letter requests prior authorization for SNF admission.",
+        "We request prior authorization for [PATIENT_NAME], DOB: null.")
+    report = run_qa(make_clean_letter(bad), INTAKE, SOURCE_TEXT)
+    assert report.status == "qa_failed"
+    assert any(f.check == "QA-1" and f.target == "body" for f in report.failures)
+
+
+def test_body_literal_none_fails():
+    bad = CLEAN_BODY.replace(
+        "The patient reports progressive difficulty walking after fall.",
+        "The patient reports None as chief complaint.")
+    report = run_qa(make_clean_letter(bad), INTAKE, SOURCE_TEXT)
+    assert report.status == "qa_failed"
+    assert any(f.check == "QA-1" and f.target == "body" for f in report.failures)
+
+
+def test_body_without_null_literals_is_not_flagged():
+    report = run_qa(make_clean_letter(CLEAN_BODY), INTAKE, SOURCE_TEXT)
+    assert not any(f.target == "body" for f in report.failures)
+
+
 def test_qa1_unresolvable_source_fails():
     letter = make_clean_letter(CLEAN_BODY)
     letter.claims[0].sources = ["clinical.nonexistent_field"]

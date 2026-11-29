@@ -27,7 +27,7 @@ PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 # the prompt version written to the audit log (NFR-2).
 PROMPT_VERSIONS = {
     "extract": "extract_v5",
-    "draft": "draft_v3",
+    "draft": "draft_v4",
 }
 
 

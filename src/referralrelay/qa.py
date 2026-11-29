@@ -18,6 +18,13 @@ import re
 from referralrelay.llm import ROOT
 from referralrelay.schemas import DraftLetter, IntakeRecord, ProvenanceField, QAFailure, QAReport
 
+# A missing/redacted field in the intake record is null; the drafter must
+# use the typed token (restored at the FR-6.8 boundary), never the words
+# "null"/"None". Case-sensitive "None" to avoid flagging clinical prose
+# ("allergies: none").
+_NULL_LITERAL_RE = re.compile(r"\bnull\b|\bNone\b")
+
+
 # FR-6.2 required sections, in order.
 REQUIRED_SECTIONS = (
     "Request",
@@ -153,6 +160,17 @@ def _qa3_failures(letter: DraftLetter) -> list[QAFailure]:
 # ---------------------------------------------------------------------------
 
 
+def _body_null_literal_failures(letter: DraftLetter) -> list[QAFailure]:
+    """Body-level trace check: literal null/None means a redacted/missing
+    field was rendered as the word instead of its typed token."""
+    m = _NULL_LITERAL_RE.search(letter.body_markdown)
+    if m:
+        return [QAFailure(check="QA-1", target="body",
+                          reason=(f"literal {m.group(0)!r} for a missing/redacted field; "
+                                  "use the redaction token or omit the detail"))]
+    return []
+
+
 def run_qa(
     letter: DraftLetter,
     record: IntakeRecord,
@@ -177,6 +195,7 @@ def run_qa(
     failures = (
         _qa1_failures(letter, record)
         + _qa2_failures(letter, source_text, provenance, redacted_text=redacted_text)
+        + _body_null_literal_failures(letter)
         + _qa3_failures(letter)
     )
     return QAReport(status="qa_failed" if failures else "pass", failures=failures)

@@ -190,6 +190,34 @@ def test_render_pro_layout_restores_frame_phi(tmp_path):
     assert "[PATIENT_NAME]" not in text and "[DOB]" not in text
 
 
+def test_render_pro_never_signs_with_patient_name(tmp_path):
+    """When the only name span in the source is the patient's, the provider
+    fallback must NOT sign the letter as the patient — the generic signer
+    is used instead."""
+    from test_qa import CLEAN_BODY
+
+    from referralrelay.schemas import IntakeRecord
+
+    src = "Re: Mary Example, [DOB], age 86, female.\n"
+    rec = IntakeRecord.model_validate({
+        "patient": {"name": "[PATIENT_NAME]"},
+        "clinical": {},
+        "referral": {"payer": "Blue Fern PPO", "referring_provider": None},
+    })
+    spans = [RedactionSpan(start=src.index("Mary Example"),
+                           end=src.index("Mary Example") + len("Mary Example"),
+                           phi_type="name", token="[PATIENT_NAME]",
+                           rule_id="name-general-1")]
+    out = letter.render_letter_pdf(
+        make_clean_letter(CLEAN_BODY), tmp_path / "l.pdf",
+        record=rec, ingested_text=src, spans=spans)
+    text = pymupdf.open(out).load_page(0).get_text()
+    assert "ReferralRelay" in text
+    # The patient's name appears exactly once: in the RE: block, not the
+    # letterhead or signature.
+    assert text.count("Mary Example") == 1
+
+
 # ---------------------------------------------------------------------------
 # Clean letter body (FR-6.8, spec v1.5) — deterministic output-boundary
 # cleaning: PHI tokens restored from the stored original, citation brackets

@@ -331,21 +331,25 @@ def _render_pro(pdf: FPDF, record: IntakeRecord, body_text: str,
     Framing uses intake-record fields only — nothing invented (no addresses,
     NPIs, or member IDs); record tokens are restored from the stored spans."""
     p, r = record.patient, record.referral
+    name = _frame_value(p.name, ingested_text, spans, placeholder="[PATIENT_NAME]")
+    if name:
+        name = _latin1_safe(name)
     if r.referring_provider is None or _TOKEN_RE.match(r.referring_provider):
         # Shared [PATIENT_NAME] token: the provider is the LAST name span in
         # the source (signature/letterhead), not the first (patient).
         provider = _last_original(spans, "[PATIENT_NAME]", ingested_text)
+        if provider and name and provider.strip().casefold() == name.strip().casefold():
+            # The only name span in the source is the patient's — never
+            # sign the letter as the patient.
+            provider = None
     else:
         provider = r.referring_provider
     provider = _latin1_safe(provider or "ReferralRelay")
     payer = _latin1_safe(_frame_value(r.payer, ingested_text, spans,
                                       placeholder="[PAYER_ID]")
                          or "Prior Authorization Review")
-    name = _frame_value(p.name, ingested_text, spans, placeholder="[PATIENT_NAME]")
     dob = _frame_value(p.dob.isoformat() if p.dob else None, ingested_text, spans,
                        placeholder="[DOB]")
-    if name:
-        name = _latin1_safe(name)
     if dob:
         dob = _latin1_safe(dob)
 

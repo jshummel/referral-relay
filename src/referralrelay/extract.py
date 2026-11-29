@@ -36,6 +36,10 @@ from referralrelay.validate import required_fields_missing
 DOC_START = "<<<DOCUMENT_START>>>"
 DOC_END = "<<<DOCUMENT_END>>>"
 
+# FR-2.2: the "Referring provider:" line is a protected label, so the value
+# after it is never masked and carries the original text.
+REFERRING_PROVIDER_RE = re.compile(r"(?im)^\s*referring provider\s*:\s*(.+?)\s*$")
+
 # Instruction-like text (spec §6 injection handling). Matched patterns are
 # recorded as `injection_pattern_detected`; the text itself stays inert data.
 INJECTION_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
@@ -138,6 +142,13 @@ def extract(
     # D5: deterministic code is the authority.
     if "[PATIENT_NAME]" in redacted.redacted_text and not (record.patient.name or "").strip():
         record.patient.name = "[PATIENT_NAME]"
+    # The model occasionally leaves referral.referring_provider null even
+    # though the protected "Referring provider:" line is visible in the
+    # redacted text; recover it deterministically (D5).
+    if not (record.referral.referring_provider or "").strip():
+        m = REFERRING_PROVIDER_RE.search(redacted.redacted_text)
+        if m:
+            record.referral.referring_provider = m.group(1).strip()
     listed = set(record.missing_information)
     for path in required_fields_missing(record):
         if path not in listed:
