@@ -146,6 +146,16 @@ class IntakeRecord(BaseModel):
         for path, entry in provenance.items():
             if isinstance(entry, dict) and "value" not in entry:
                 entry["value"] = _walk(repaired, path)
+        # The model occasionally double-nests the map (provenance.provenance.*),
+        # leaving keys like `provenance.referral.payer`. Strip redundant
+        # leading `provenance.` segments; already-flat keys win (setdefault).
+        prefixed = {k: v for k, v in provenance.items() if k.startswith("provenance.")}
+        for key, entry in prefixed.items():
+            while key.startswith("provenance."):
+                key = key[len("provenance."):]
+            provenance.setdefault(key, entry)
+        for key in prefixed:
+            provenance.pop(key, None)
         data = {**data, **repaired, "provenance": provenance}
         return data
 
