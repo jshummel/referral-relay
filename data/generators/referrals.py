@@ -5,15 +5,20 @@
 from __future__ import annotations
 
 import json
+import random
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from common import (
     ALLERGY_SETS,
+    COMORBIDITIES,
     DIAGNOSES,
+    HOSPITALIZATION_MONTHS,
+    HOSPITALIZATION_REASONS,
     MEDICATIONS,
     PAYERS,
     REFERRING_PROVIDERS,
+    SEED,
     SETTINGS,
     URGENCIES,
     Fixture,
@@ -45,7 +50,8 @@ def write_json(path: Path, obj: dict) -> None:
 # One synthetic referral: PDF + gold intake JSON
 # ---------------------------------------------------------------------------
 
-def make_referral(fx: Fixture, ref_id: str, out_dir: Path, kind: str, **overrides) -> dict:
+def make_referral(fx: Fixture, ref_id: str, out_dir: Path, kind: str,
+                  enrich: bool = False, **overrides) -> dict:
     name = overrides.get("name") or fx.name()
     dob = overrides.get("dob") or fx.date(1940)
     age = overrides.get("age")
@@ -83,12 +89,34 @@ def make_referral(fx: Fixture, ref_id: str, out_dir: Path, kind: str, **override
         admit_date = (date.fromisoformat(referral_date)
                       + timedelta(days=fx.rng.randint(2, 14))).isoformat()
 
+    # D39: the 20 complete referrals carry extra clinical context (distractor
+    # lines for extraction, grounding for the drafter). Error/incomplete/
+    # injection cases stay minimal so validator cases remain focused.
+    # A dedicated per-referral RNG keeps the shared `fx` sequence untouched,
+    # so every pre-D39 gold value (and thus every other dataset) is stable.
+    enrichment: dict = {}
+    if enrich and "text_postfix" not in overrides:
+        erng = random.Random(SEED * 1000003 + int(ref_id.rsplit("_", 1)[-1]))
+        enrichment["comorbidities"] = overrides.get(
+            "comorbidities", erng.sample(COMORBIDITIES, erng.randint(1, 3)))
+        hoppers = []
+        for _ in range(erng.choice([0, 0, 1, 1, 2])):
+            y, m = erng.choice(HOSPITALIZATION_MONTHS)
+            hoppers.append(
+                f"admitted {m:02d}/{y} for {erng.choice(HOSPITALIZATION_REASONS)}; "
+                f"discharged {m:02d}/{y}")
+        enrichment["prior_hospitalizations"] = hoppers
+        if erng.random() < 0.7:
+            enrichment["weight_kg"] = float(erng.randint(50, 95))
+            enrichment["height_cm"] = float(erng.randint(145, 190))
+
     text = referral_text(
         name=name, dob=dob, age=age, sex=sex, chief_complaint=chief_complaint,
         diagnoses=diagnoses, mobility=mobility, medications=meds,
         allergies=allergies, provider=provider, urgency=urgency,
         setting=setting, facility=facility, payer=payer,
         admit_date=admit_date, referral_date=referral_date,
+        **enrichment,
     )
     if "text_postfix" in overrides:
         text += overrides["text_postfix"]
@@ -110,7 +138,8 @@ def make_referral(fx: Fixture, ref_id: str, out_dir: Path, kind: str, **override
 def generate_complete(base: Path) -> list[dict]:
     fx = Fixture(42)
     out = base / "referrals"
-    return [make_referral(fx, f"ref_{i:03d}", out, "complete") for i in range(1, 21)]
+    return [make_referral(fx, f"ref_{i:03d}", out, "complete", enrich=True)
+            for i in range(1, 21)]
 
 
 # ---------------------------------------------------------------------------

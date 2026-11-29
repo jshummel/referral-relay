@@ -81,6 +81,28 @@ ALLERGY_SETS = [
 
 MOBILITY = [1, 2, 3, 4, 5, 6]
 
+# D39 (data-alt adoption): realistic clinical context for the 20 complete
+# referrals. These lines are distractors for extraction (the gold record
+# schema has no such fields) and grounding context for the PA drafter.
+COMORBIDITIES = [
+    "osteoporosis",
+    "hypothyroidism",
+    "anemia",
+    "obstructive sleep apnea",
+    "chronic kidney disease stage 3",
+    "hyperlipidemia",
+]
+
+HOSPITALIZATION_REASONS = [
+    "pneumonia",
+    "heart failure exacerbation",
+    "fall-related hip fracture",
+    "diabetic ketoacidosis",
+]
+
+HOSPITALIZATION_MONTHS = [(2025, 3), (2025, 6), (2025, 9), (2025, 11),
+                          (2026, 1), (2026, 4)]
+
 
 class Fixture:
     """Deterministic fixture sampler: same seed -> same sequence."""
@@ -117,8 +139,15 @@ def referral_text(
     payer: str,
     admit_date: str,
     referral_date: str,
+    comorbidities: list[str] | None = None,
+    prior_hospitalizations: list[str] | None = None,
+    weight_kg: float | None = None,
+    height_cm: float | None = None,
 ) -> str:
-    """Render one synthetic referral letter body (fields in plain text)."""
+    """Render one synthetic referral letter body (fields in plain text).
+
+    The D39 enrichment lines (comorbidities, prior hospitalizations, vitals)
+    are rendered only when given; omitted fields leave no line."""
     diag = "; ".join(f"{d['icd10']} - {d['description']}" for d in diagnoses) if diagnoses else "not stated"
     meds = (
         "; ".join(f"{m['name']} {m['dose']} {m['unit']} {m['frequency']}" for m in medications)
@@ -127,6 +156,18 @@ def referral_text(
     )
     allergies_txt = ", ".join(allergies) if allergies else "allergies not stated"
     mobility_txt = f"Functional mobility level {mobility} (see scale)." if mobility else "Functional mobility not stated."
+    comorb_txt = f"Comorbidities: {', '.join(comorbidities)}." if comorbidities else ""
+    hosp_txt = ""
+    if prior_hospitalizations is not None:
+        hosp = "; ".join(prior_hospitalizations) if prior_hospitalizations else "none reported"
+        hosp_txt = f"Prior hospitalizations: {hosp}."
+    vitals_parts = []
+    if weight_kg is not None:
+        vitals_parts.append(f"weight {weight_kg:g} kg")
+    if height_cm is not None:
+        vitals_parts.append(f"height {height_cm:g} cm")
+    vitals_txt = f"Vitals: {', '.join(vitals_parts)}." if vitals_parts else ""
+    enrichment = "\n".join(line for line in (comorb_txt, hosp_txt, vitals_txt) if line)
     return (
         f"Referral letter (SYNTHETIC: true). Date: {referral_date}.\n\n"
         f"To: {facility}\n"
@@ -135,7 +176,8 @@ def referral_text(
         f"Urgency: {urgency}. Payer: {payer}. Expected admission date: {admit_date}.\n\n"
         f"Chief complaint: {chief_complaint}\n"
         f"Diagnoses: {diag}\n"
-        f"{mobility_txt}\n"
+        + (f"{enrichment}\n" if enrichment else "")
+        + f"{mobility_txt}\n"
         f"Medications: {meds}\n"
         f"Allergies: {allergies_txt}\n\n"
         f"Please proceed with prior authorization where required.\n"
