@@ -233,16 +233,198 @@ def draft_letter(
     raise AssertionError("unreachable: loop returns on attempt 2")
 
 
-def render_letter_pdf(letter: DraftLetter, path: Path, body: str | None = None) -> Path:
-    """Render the letter to PDF (FR-6.7, FR-6.8). Deterministic: fixed creation
-    date. `body` overrides the rendered text — publish passes the clean body
-    (citation brackets stripped, PHI restored); the stored `body_markdown`
-    keeps its inline citations."""
-    pdf = FPDF()
-    pdf.set_creation_date(datetime.strptime(PDF_CREATION_DATE, "%Y-%m-%d %H:%M:%S"))
-    pdf.add_page()
+def _heading(line: str) -> str | None:
+    """Section heading of a body line, if any: `## Name` (stored markdown)
+    or the bare required-section name (clean body, D37 demotion)."""
+    s = line.strip()
+    if s.startswith("## "):
+        return s[3:].strip()
+    if s in REQUIRED_SECTIONS:
+        return s
+    return None
+
+
+# Core-font PDFs are limited to latin-1; the 4B drafter occasionally emits
+# smart punctuation. Normalize rather than crash the render.
+_LATIN1_FALLBACKS = {
+    "\u2014": "-", "\u2013": "-", "\u2018": "'", "\u2019": "'",
+    "\u201c": '"', "\u201d": '"', "\u2026": "...",
+}
+
+
+def _latin1_safe(text: str) -> str:
+    for char, repl in _LATIN1_FALLBACKS.items():
+        text = text.replace(char, repl)
+    return text.encode("latin-1", "replace").decode("latin-1")
+
+
+# fpdf2's default unit is mm, and it advances a cell/multi_cell row by exactly
+# `h` — an `h` below the font's height makes consecutive rows overlap. Line
+# heights are 1.2x the font size (the natural leading), converted to mm.
+_PT_TO_MM = 25.4 / 72.0
+
+
+def _lh(size_pt: float) -> float:
+    """Line height in mm: 1.2x the font size."""
+    return size_pt * 1.2 * _PT_TO_MM
+
+
+def _render_body(pdf: FPDF, text: str) -> None:
+    """Render the letter body: styled section headings, justified paragraphs,
+    inline markdown (bold/italic) only. No markdown ever reaches the PDF."""
+    for raw_line in _latin1_safe(text).splitlines():
+        heading = _heading(raw_line)
+        if heading is not None:
+            _gap(pdf, 2.5)
+            pdf.set_font("Helvetica", style="B", size=11)
+            pdf.cell(0, _lh(11), heading, new_x="LMARGIN", new_y="NEXT")
+            _gap(pdf, 0.5)
+        elif raw_line.strip():
+            pdf.set_font("Helvetica", size=11)
+            pdf.multi_cell(0, _lh(11), raw_line.strip(),
+                           align="justify", markdown=True)
+        else:
+            _gap(pdf, 2.0)
+
+
+_TOKEN_RE = re.compile(r"^\[[A-Z][A-Z0-9_-]*\]$")
+
+
+def _frame_value(value: str | None, ingested_text: str, spans: list,
+                 placeholder: str | None = None) -> str | None:
+    """Record field for the letter frame: use the value as-is when set; when
+    it is a redaction token (or None, where the extractor dropped an
+    unparseable token), restore the original from the stored spans via the
+    token's placeholder. Returns None when no original is recoverable — the
+    frame omits that line rather than leaking a token."""
+    if value is None:
+        value = placeholder
+    if value is None:
+        return None
+    restored = _restore_phi(value, ingested_text, spans) if spans else value
+    if restored is None or _TOKEN_RE.match(restored):
+        return None
+    return restored
+
+
+def _last_original(spans: list, token: str, ingested_text: str) -> str | None:
+    """Original text of the LAST span carrying `token` (offset order). The
+    referral's provider is the last name-like span in the source, so this
+    recovers the provider when its record field is a shared `[PATIENT_NAME]`
+    token (FIFO restore would return the patient's name)."""
+    matching = [s for s in sorted(spans, key=lambda s: (s.start, s.end))
+                if s.token == token and ingested_text[s.start:s.end]]
+    return ingested_text[matching[-1].start:matching[-1].end] if matching else None
+
+
+def _gap(pdf: FPDF, mm: float) -> None:
+    """Vertical gap in the document unit (mm). `pdf.ln()` multiplies the line
+    height, which makes gaps depend on the current font — explicit units keep
+    the layout stable."""
+    pdf.set_y(pdf.get_y() + mm)
+
+
+def _render_pro(pdf: FPDF, record: IntakeRecord, body_text: str,
+                ingested_text: str, spans: list) -> None:
+    """Professional PA-letter layout (FR-6.7, spec v1.6): letterhead, payer
+    addressee, RE: block, salutation, body, signature block, SYNTHETIC footer.
+    Framing uses intake-record fields only — nothing invented (no addresses,
+    NPIs, or member IDs); record tokens are restored from the stored spans."""
+    p, r = record.patient, record.referral
+    if r.referring_provider is None or _TOKEN_RE.match(r.referring_provider):
+        # Shared [PATIENT_NAME] token: the provider is the LAST name span in
+        # the source (signature/letterhead), not the first (patient).
+        provider = _last_original(spans, "[PATIENT_NAME]", ingested_text)
+    else:
+        provider = r.referring_provider
+    provider = _latin1_safe(provider or "ReferralRelay")
+    payer = _latin1_safe(_frame_value(r.payer, ingested_text, spans,
+                                      placeholder="[PAYER_ID]")
+                         or "Prior Authorization Review")
+    name = _frame_value(p.name, ingested_text, spans, placeholder="[PATIENT_NAME]")
+    dob = _frame_value(p.dob.isoformat() if p.dob else None, ingested_text, spans,
+                       placeholder="[DOB]")
+    if name:
+        name = _latin1_safe(name)
+    if dob:
+        dob = _latin1_safe(dob)
+
+    # Letterhead: provider practice, bold, over a rule.
+    pdf.set_font("Helvetica", style="B", size=14)
+    pdf.cell(0, _lh(14), provider, new_x="LMARGIN", new_y="NEXT")
+    y = pdf.get_y()
+    pdf.set_draw_color(0.25)
+    pdf.set_line_width(0.4)
+    pdf.line(pdf.l_margin, y + 1, pdf.l_margin + pdf.epw, y + 1)
+    _gap(pdf, 6)
+
+    # Addressee.
     pdf.set_font("Helvetica", size=11)
-    pdf.multi_cell(0, 6, body if body is not None else letter.body_markdown)
+    pdf.multi_cell(0, _lh(11), f"{payer}\nPrior Authorization Department")
+    _gap(pdf, 5)
+
+    # RE: block (grounded identifiers only).
+    pdf.set_font("Helvetica", style="B", size=11)
+    pdf.cell(0, _lh(11), "RE: Prior Authorization Request",
+             new_x="LMARGIN", new_y="NEXT")
+    if name:
+        pdf.set_font("Helvetica", size=11)
+        pdf.cell(0, _lh(11), f"Patient: {name}", new_x="LMARGIN", new_y="NEXT")
+    if dob:
+        pdf.cell(0, _lh(11), f"DOB: {dob}", new_x="LMARGIN", new_y="NEXT")
+    _gap(pdf, 5)
+
+    pdf.set_font("Helvetica", size=11)
+    pdf.cell(0, _lh(11), "Dear Prior Authorization Review Team:",
+             new_x="LMARGIN", new_y="NEXT")
+    _gap(pdf, 2.5)
+
+    _render_body(pdf, body_text)
+
+    # Signature block: the Closing section is the model's courtesy sentence;
+    # the signature is the referring provider from the record.
+    _gap(pdf, 5)
+    pdf.set_font("Helvetica", size=11)
+    pdf.cell(0, _lh(11), "Sincerely,", new_x="LMARGIN", new_y="NEXT")
+    _gap(pdf, 6)
+    pdf.cell(0, _lh(11), provider, new_x="LMARGIN", new_y="NEXT")
+
+    # C4: every generated artifact is SYNTHETIC-flagged.
+    _gap(pdf, 8)
+    pdf.set_font("Helvetica", size=8)
+    pdf.set_text_color(0.4)
+    pdf.multi_cell(0, _lh(8), "SYNTHETIC document - generated by ReferralRelay from "
+                         "fictional data. Not a real medical document.",
+                  align="center")
+
+
+def render_letter_pdf(
+    letter: DraftLetter,
+    path: Path,
+    body: str | None = None,
+    record: IntakeRecord | None = None,
+    ingested_text: str = "",
+    spans: list | None = None,
+) -> Path:
+    """Render the letter to PDF (FR-6.7, FR-6.8, spec v1.6). Deterministic:
+    fixed creation date. `body` overrides the rendered text — publish passes
+    the clean body (citation brackets stripped, PHI restored); the stored
+    `body_markdown` keeps its inline citations. With `record`, renders the
+    professional PA-letter layout (letterhead, addressee, RE: block,
+    signature, SYNTHETIC footer); without it, a minimal letter (styled
+    headings, justified body, no framing). Markdown headings are never
+    rendered as literal `## `."""
+    pdf = FPDF(format="letter")
+    pdf.set_creation_date(datetime.strptime(PDF_CREATION_DATE, "%Y-%m-%d %H:%M:%S"))
+    _IN = 25.4  # mm; fpdf2's default unit is mm, margins are 1 inch
+    pdf.set_margins(_IN, _IN, _IN)
+    pdf.set_auto_page_break(True, margin=_IN)
+    pdf.add_page()
+    text = body if body is not None else letter.body_markdown
+    if record is not None:
+        _render_pro(pdf, record, text, ingested_text, spans or [])
+    else:
+        _render_body(pdf, text)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     pdf.output(str(path))

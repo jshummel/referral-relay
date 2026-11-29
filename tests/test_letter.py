@@ -102,8 +102,92 @@ def test_render_pdf_contains_sections_in_order(tmp_path):
     dl = make_clean_letter(CLEAN_BODY)
     out = letter.render_letter_pdf(dl, tmp_path / "letter.pdf")
     text = pymupdf.open(out).load_page(0).get_text()
-    positions = [text.index(f"## {name}") for name in REQUIRED_SECTIONS]
+    # Markdown is an internal representation: rendered PDFs never show `## `.
+    assert "## " not in text
+    positions = [text.index(name) for name in REQUIRED_SECTIONS]
     assert positions == sorted(positions)
+
+
+# ---------------------------------------------------------------------------
+# Professional PA-letter layout (FR-6.7, spec v1.6): letterhead, payer
+# addressee, RE: block, styled headings, signature block, SYNTHETIC footer.
+# ---------------------------------------------------------------------------
+
+PRO_RECORD = load_intake(GENERATED / "referrals" / "ref_002_intake.json")
+
+
+def test_render_pro_layout_frame(tmp_path):
+    from test_qa import CLEAN_BODY
+
+    dl = make_clean_letter(CLEAN_BODY)
+    out = letter.render_letter_pdf(dl, tmp_path / "letter.pdf", record=PRO_RECORD)
+    text = pymupdf.open(out).load_page(0).get_text()
+    assert "## " not in text
+    assert "RE: Prior Authorization Request" in text
+    assert PRO_RECORD.referral.payer in text
+    assert PRO_RECORD.patient.name in text
+    assert PRO_RECORD.patient.dob.isoformat() in text
+    assert PRO_RECORD.referral.referring_provider in text
+    assert "Sincerely" in text
+    assert "SYNTHETIC" in text
+
+
+def test_render_pro_layout_headings_bold(tmp_path):
+    from test_qa import CLEAN_BODY
+
+    dl = make_clean_letter(CLEAN_BODY)
+    out = letter.render_letter_pdf(dl, tmp_path / "letter.pdf", record=PRO_RECORD)
+    page = pymupdf.open(out).load_page(0)
+    spans: dict[str, list[dict]] = {}
+    for block in page.get_text("dict")["blocks"]:
+        for line in block.get("lines", []):
+            for span in line["spans"]:
+                spans.setdefault(span["text"].strip(), []).append(span)
+    for name in REQUIRED_SECTIONS:
+        assert any("Bold" in s["font"] for s in spans.get(name, [])), \
+            f"heading {name!r} not rendered bold"
+
+
+def test_render_pro_layout_deterministic(tmp_path):
+    from test_qa import CLEAN_BODY
+
+    dl = make_clean_letter(CLEAN_BODY)
+    out1 = letter.render_letter_pdf(dl, tmp_path / "a.pdf", record=PRO_RECORD)
+    out2 = letter.render_letter_pdf(dl, tmp_path / "b.pdf", record=PRO_RECORD)
+    assert out1.read_bytes() == out2.read_bytes()
+
+
+def test_render_pro_layout_restores_frame_phi(tmp_path):
+    """Record fields are redaction tokens in production; the letter frame
+    restores them from the stored spans, like the clean body does."""
+    from test_qa import CLEAN_BODY
+
+    from referralrelay.schemas import IntakeRecord
+
+    src = "Patient: Mary Example\nDOB: 1948-03-12\n"
+    rec = IntakeRecord.model_validate({
+        # Production shape: extractor emits token strings where the source
+        # carried PHI; date fields it cannot parse land as None (D23 repair).
+        "patient": {"name": "[PATIENT_NAME]", "dob": None},
+        "clinical": {},
+        "referral": {"payer": "Blue Fern PPO",
+                     "referring_provider": "Dr. Ada P. Test"},
+    })
+    spans = [
+        RedactionSpan(start=src.index("Mary Example"),
+                      end=src.index("Mary Example") + len("Mary Example"),
+                      phi_type="name", token="[PATIENT_NAME]", rule_id="name-label-1"),
+        RedactionSpan(start=src.index("1948-03-12"),
+                      end=src.index("1948-03-12") + len("1948-03-12"),
+                      phi_type="dob", token="[DOB]", rule_id="dob-label-1"),
+    ]
+    out = letter.render_letter_pdf(
+        make_clean_letter(CLEAN_BODY), tmp_path / "l.pdf",
+        record=rec, ingested_text=src, spans=spans)
+    text = pymupdf.open(out).load_page(0).get_text()
+    assert "Mary Example" in text
+    assert "1948-03-12" in text
+    assert "[PATIENT_NAME]" not in text and "[DOB]" not in text
 
 
 # ---------------------------------------------------------------------------

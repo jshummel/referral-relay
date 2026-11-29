@@ -89,6 +89,7 @@ def publish(
         raise PublishError(f"{doc_id} not publishable: {reason}")
 
     letter = DraftLetter.model_validate(state["letter"])
+    record = IntakeRecord.model_validate(state["record"])
     # FR-6.8: render the clean body (PHI restored from the stored original,
     # citation brackets stripped). The stored body_markdown is untouched.
     ingested_text = (state.get("ingested") or {}).get("text") or ""
@@ -97,7 +98,7 @@ def publish(
 
     # FR-11.3-11.4: build + validate the FHIR bundle before writing anything.
     # A validation failure aborts publish and leaves the record in review.
-    bundle = build_bundle(IntakeRecord.model_validate(state["record"]))
+    bundle = build_bundle(record)
     bundle_errors = validate_bundle(bundle)
     if bundle_errors:
         raise PublishError(f"FHIR bundle failed validation: {bundle_errors[:3]}")
@@ -106,7 +107,11 @@ def publish(
     published_dir = Path(published_dir) if published_dir else ROOT / load_config()["paths"]["published"]
     out_dir = published_dir / doc_id
     out_dir.mkdir(parents=True, exist_ok=True)
-    letter_pdf = render_letter_pdf(letter, out_dir / "letter.pdf", body=body_clean)
+    # Spec v1.6: professional PA-letter layout, framed from the intake record
+    # (tokens restored from the stored spans; nothing invented).
+    letter_pdf = render_letter_pdf(
+        letter, out_dir / "letter.pdf", body=body_clean,
+        record=record, ingested_text=ingested_text, spans=spans)
     (out_dir / "bundle.json").write_text(
         json.dumps(bundle, indent=2) + "\n", encoding="utf-8")  # FR-11.6
 
