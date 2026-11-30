@@ -12,17 +12,18 @@ record with source-backed provenance and a draft prior-authorization (PA) letter
 a local synthetic policy KB, rendered tag-free for patient/payer (FR-6.8). Python 3.12 + uv, Pydantic AI agents (extractor, drafter) with a
 deterministic QA gate, local llama-server inference (gemma-4-E4B chat :1234, EmbeddingGemma 2
 768-dim embedding :8081), ChromaDB, SQLite, FastAPI REST, MCP server (stdio), Streamlit review
-UI, FHIR R4 export. Single user: the project owner. `ReferralRelay_SPEC.md` (v1.6, owner review 2026-11-29)
+UI, FHIR R4 export. Single user: the project owner. `ReferralRelay_SPEC.md` (v1.7, 2026-11-30)
 is the source of truth and overrides this file on conflict.
 
-**State: Phase 10 (#1) complete (2026-11-28) + post-completion letter/data pass (2026-11-29) — spec v1.6: professional PA-letter PDF layout (D38), enriched synthetic referral letters (D39); clean letter rendering
-(`letter.clean_letter_body`, FR-6.8) + REST drag-and-drop upload (FR-10.5); all 9
-original phases done (spec §9).** Foundation, datasets,
+**State: Phase 11 (UI workflow) complete (2026-11-30) — spec v1.7: processing status bar (FR-10.6/D43),
+manual missing-field input + letter regenerate (FR-8.7/FR-10.7/D42), queue delete (FR-8.5/FR-10.8),
+reprocess without re-upload (FR-8.6/FR-10.9/D41), FHIR JSON drag-and-drop confirmed (FR-10.5); all 10
+prior phases + post-completion letter/data pass (D38/D39/D40) done (spec §9).** Foundation, datasets,
 ingest/redact/audit, extractor (accuracy 0.981), validators V-1..V-6, retrieval
 (Recall@5 1.000), QA gate (QA-1..3), the FR-6 drafter, pipeline/publish + FHIR bundle
 (two-tier R5 validation, D33/D32), all three interfaces, final report
-(`evals/report.json`), and the Dockerfile (API + MCP image) are complete; 322 tests
-pass (Phase 10). 10GB of local model weights in `models/` (git-ignored). Measured letter eval
+(`evals/report.json`), and the Dockerfile (API + MCP image) are complete; 354 tests
+pass (Phase 11, e2e deselected). 10GB of local model weights in `models/` (git-ignored). Measured letter eval
 honesty note: claims-with-source target MISSED (see `evals/letter_results.json`); redaction
 recall/precision 1.000/0.964 (both pass) after Phase-9 redaction fixes. Post-completion
 backlog: B1–B5 at the end of `docs/PROGRESS.md`.
@@ -51,7 +52,7 @@ no `nvidia-smi` (chat runs full-CPU, D14).
 - `src/referralrelay/` — `__init__.py`, `schemas.py`, `llm.py`, `ingest.py`, `redact.py`, `audit.py`, `extract.py`, `validate.py`, `kb.py`, `qa.py`, `letter.py`, `pipeline.py`, `publish.py` (+ FHIR bundle via `fhir_bundle.py`), `api.py`, `mcp_server.py`, `prompts/` (extract_v5, draft_v1)
 - `ui/app.py` — Streamlit review page (calls REST only, never the DB)
 - `config/config.yaml` — single config: URLs, ports, sampling, paths (chat = :8080 per D14)
-- `data/` — `generators/` (8 modules, committed), `generated/` (committed, seed 42, byte-identical), `kb/`, `chroma/` (built in Phase 6, git-ignored), `[ ]` published/ (git-ignored)
+- `data/` — `generators/` (8 modules, committed), `generated/` (committed, seed 42, byte-identical), `kb/`, `chroma/` (built in Phase 6, git-ignored), `[ ]` published/ (git-ignored), `[ ]` uploads/ (git-ignored, D41)
 - `tests/` — pytest, unit + integration; conftest loaders for all fixtures
 - `evals/` — `eval_extraction.py`, `eval_retrieval.py`, `eval_redaction.py`, `eval_letter.py`, `make_report.py` → the matching `*_results.json` + `report.json` (measured values, including misses)
 - `launch/` — owner-provided llama-server launch scripts (:8080 chat, :8081 embedding)

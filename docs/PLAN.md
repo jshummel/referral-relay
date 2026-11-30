@@ -1,69 +1,24 @@
-# Plan: fix ref_004 letter bugs — "DOB: null" in body, patient-signed letterhead
-
-Goal: the published `data/published/ref_004/letter.pdf` (and its stored letter
-body) must not contain literal `null` for the DOB, and the letter must be
-signed by the referring provider, never the patient.
-
-Root causes (traced 2026-11-29 against `data/referralrelay.sqlite` + PDF):
-1. **`DOB: null` in body.** The extractor only sees redacted text
-   (`[DOB]`), so `patient.dob` is null in the record (by design, FR-2/FR-3,
-   D21/D25). The draft_v3 prompt *requires* the Request section to name the
-   patient "by name and date of birth" but never tells the drafter that
-   missing/redacted fields may be null — so the 4B model writes the literal
-   word `null`. `_restore_phi` (FR-6.8) only restores typed tokens, so "null"
-   flows into the clean body and the PDF. QA-1..QA-3 don't catch it → pass.
-   (The RE: block shows `DOB: 1940-08-21` correctly via the `_frame_value`
-   placeholder path — that part already works.)
-2. **Letter signed by the patient.** The `Referring provider:` line is a
-   protected label (FR-2.2), so `Dr. Ida Wren, Cedar Hollow Clinic` was
-   visible to the extractor, but the model left `referral.referring_provider`
-   null (no deterministic backfill exists, unlike `patient.name`).
-   `_render_pro` then fell back to `_last_original(spans, "[PATIENT_NAME]")`,
-   and ref_004's source has exactly one name span — the patient — so the
-   patient's name landed in the letterhead and signature.
-
-Scope: deterministic code fixes + one QA check + one prompt version. The
-stored record legitimately keeps `dob: null` (redaction contract) — no change
-there. Only ref_004 is re-run (owner instruction: no full e2e pass).
-
-Out of scope: re-publishing ref_002 (stale, owner-run); regenerating
-`data/generated/`; spec changes (QA check is folded into the gate's existing
-checks as a body-level trace failure; prompt gets a new version draft_v4).
-
-Changes:
-- `src/referralrelay/extract.py` — deterministic backfill (D5 pattern, same as
-  the `[PATIENT_NAME]` backfill): if redacted text has a `Referring provider:`
-  line and `referral.referring_provider` is null/empty, take the line's value
-  (the line is protected, so it is never masked).
-- `src/referralrelay/letter.py` `_render_pro` — never sign with the patient:
-  if the recovered provider equals the patient's name (case-insensitive),
-  fall back to the generic "ReferralRelay".
-- `src/referralrelay/qa.py` — deterministic body check: literal `null` /
-  `None` in `body_markdown` → QAFailure (check="QA-1", target="body") so the
-  one revision round can fix it; the stored body is QA'd pre-cleaning.
-- `src/referralrelay/prompts/draft_v4.md` + `llm.PROMPT_VERSIONS` — drafter
-  rule: redacted/missing record fields may be null or typed tokens; use the
-  token (e.g. `[DOB]`) or omit the fact — never write "null"/"None".
-- Tests (test-first): `tests/test_extract.py` (backfill, monkeypatched
-  run_agent), `tests/test_qa.py` (null literal fails, clean body still
-  passes), `tests/test_letter.py` (patient-name provider guard).
-- Re-run ref_004 only: pipeline (`data/generated/referrals/ref_004.pdf`)
-  against the live local servers, approve + publish, replace
-  `data/published/ref_004/` (records-table row for the republish deleted
-  first, one-off).
-
+# Plan: UI workflow additions (status bar, manual fields, delete, reprocess, FHIR JSON drag-and-drop)
+Goal: Ship the five requested UI workflows: (1) processing status bar reflecting pipeline steps (FR-10.6), (2) manual input of missing fields + letter regeneration (FR-10.7 / FR-8.7), (3) delete referrals from the queue (FR-10.8 / FR-8.5), (4) reprocess without re-upload (FR-10.9 / FR-8.6), (5) FHIR JSON drag-and-drop (FR-10.5 — already implemented in Phase 10; verify and confirm in spec). Spec updated to v1.7 (done, this plan).
+Out of scope: full end-to-end / real-model testing (owner will test manually in the browser; server-gated e2e tests stay deselected); click-to-highlight provenance and broad live field editing (spec §11 F-3/F-4); no MCP changes; no new dependencies.
+Approach: The pipeline already persists incremental state in SQLite and runs in a background thread, so all five items need only: a `stage` column written per step (D43), the original upload persisted to `data/uploads/` (D41), three new REST endpoints (delete, reprocess, manual fields → re-validate → re-draft → re-QA), and matching Streamlit widgets. Rejected alternatives: WebSocket/SSE push for the status bar (new service complexity for a local single-user tool — polling the existing detail endpoint suffices); re-running extraction on manual fields (wastes a model call and can overwrite the human's value — we skip straight to validate/draft/QA); fabricating provenance for manual values (breaks QA-2 verbatim and NFR-3 — D42: manual values carry no provenance, audit row records the edit).
+Files to touch:
+- `ReferralRelay_SPEC.md` — v1.7 spec changes (DONE: FR-8.5/8.6/8.7, FR-10.5 explicit FHIR JSON, FR-10.6–10.9, Phase 11, D41–D43, config + layout `uploads/`)
+- `src/referralrelay/pipeline.py` — `stage` column + migration, `STAGES`, stage writes per step, `reset_for_reprocess()`, `apply_manual_fields()`
+- `src/referralrelay/api.py` — persist upload to `data/uploads/`; endpoints `DELETE /referrals/{doc_id}`, `POST /referrals/{doc_id}/reprocess`, `POST /referrals/{doc_id}/fields`; `stage` in detail response
+- `config/config.yaml` — `paths.uploads`
+- `ui/app.py` — status bar with polling (`st.rerun` loop), manual-fields form + regenerate, delete + reprocess buttons
+- `tests/test_api.py`, `tests/test_pipeline.py` — unit tests for new endpoints/stage tracking/manual fields (fake pipeline, server-free)
+Risks / unknowns:
+- `stage` column is a local SQLite schema change (in the project's own dev DB, not a shared migration system); existing DBs get `ALTER TABLE ... ADD COLUMN` guarded on first connect.
+- Streamlit polling uses `time.sleep` + `st.rerun` — standard for local apps, but polling interval (5s) is a guess; owner can judge feel during manual testing.
+- Manual field values are coerced text→schema type (int for functional_mobility, etc.); invalid input should 422, not corrupt the record.
 Steps:
-- [ ] 1. Add failing tests (verify: new tests fail against current code)
-- [ ] 2. Implement extract backfill + letter guard + QA check (verify: new
-  tests pass; existing `tests/test_extract.py test_qa.py test_letter.py
-  test_pipeline.py test_publish.py` still pass — targeted, no full suite)
-- [ ] 3. Add draft_v4 prompt + bump PROMPT_VERSIONS
-  (verify: `grep -n draft_v4 src/referralrelay/llm.py`)
-- [ ] 4. Re-run ref_004 pipeline + publish; verify PDF: no "null", DOB
-  present in RE: block, signed "Dr. Ida Wren..." (verify: `pdftotext
-  data/published/ref_004/letter.pdf`)
-- [ ] 5. Closeout: PROGRESS.md + DECISIONS.md (D40), AGENT_LOG if any
-  test-first failure
-
-Done when: ref_004's letter.pdf has no "null", DOB 1940-08-21, provider
-signature; targeted tests pass. No commit/push until owner checks the PDF.
+- [ ] 1. Spec v1.7 edits (FR-8.5–8.7, FR-10.5–10.9, Phase 11, D41–D43, config/layout) (verify: `git diff ReferralRelay_SPEC.md` reads as intended)
+- [ ] 2. Tests first: `test_pipeline.py` (stage tracking per step, `reset_for_reprocess`, `apply_manual_fields` incl. 422-style invalid path/type) and `test_api.py` (DELETE 200/404/409-processing, reprocess 202/409-missing-file, fields → fake pipeline re-draft invoked; uploads dir written on POST /referrals) (verify: new tests fail for the right reason)
+- [ ] 3. `pipeline.py`: `stage` column + migration, stage writes in `_run_stages`, `reset_for_reprocess`, `apply_manual_fields` (remove missing_information entry + provenance entry per D42) (verify: step-2 pipeline tests pass)
+- [ ] 4. `api.py` + `config.yaml`: persist upload, three new endpoints, `stage` in `ReferralDetail` (verify: step-2 api tests pass)
+- [ ] 5. `ui/app.py`: status bar (poll `stage` every 5s via `st.rerun` while `processing`), manual-fields form for `missing_information`/QA-failed letters → POST fields, delete button (queue rows) + reprocess button (detail view); confirm uploader already accepts FHIR JSON drag-and-drop (verify: `pytest tests/test_ui.py -q` passes — FR-10.4 static check still holds)
+- [ ] 6. Full check: `.venv/bin/ruff check src tests && .venv/bin/bandit -r src -q && .venv/bin/python -m pytest -q tests --deselect tests/test_api.py::test_real_end_to_end_via_rest` (server-gated e2e deselected per owner — no full e2e) (verify: ruff + bandit clean, all non-e2e tests pass)
+- [ ] 7. Closeout: append `docs/PROGRESS.md`, update `docs/DECISIONS.md` (D41–D43), AGENTS.md state line; leave commit/push to owner (verify: owner manually tests UI in browser, then decides on commit)
+Done when: spec v1.7 committed to the tree (commit pending owner), all new unit tests + full check green (e2e deselected), owner confirms in the browser: status bar tracks pipeline steps; a `missing_information` value entered in the UI regenerates the letter; delete removes a queue referral; reprocess re-runs without re-upload; FHIR JSON drag-and-drop uploads.

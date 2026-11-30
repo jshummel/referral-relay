@@ -46,6 +46,7 @@ class ReferralDetail(BaseModel):
     updated_at: str | None = None
     source_type: str | None = None
     sha256: str | None = None
+    stage: str | None = None  # D43/FR-8.2: current pipeline step while processing
     ingested: dict | None = None
     record: dict | None = None
     issues: list[dict] | None = None
@@ -66,6 +67,10 @@ class DecisionRequest(BaseModel):
     reviewer_note: str | None = None
 
 
+class FieldsRequest(BaseModel):
+    fields: dict[str, str]  # FR-8.7: field path -> human-supplied value
+
+
 class DecisionResponse(BaseModel):
     doc_id: str
     status: str
@@ -79,10 +84,15 @@ class DecisionResponse(BaseModel):
 def create_app(
     db_path: Path | None = None,
     published_dir: Path | None = None,
+    uploads_dir: Path | None = None,
     run_pipeline_fn=None,
+    draft_fn=None,
+    search_fn=None,
 ) -> FastAPI:
-    db_path = db_path or ROOT / load_config()["paths"]["db"]
-    published_dir = published_dir or ROOT / load_config()["paths"]["published"]
+    paths = load_config()["paths"]
+    db_path = db_path or ROOT / paths["db"]
+    published_dir = published_dir or ROOT / paths["published"]
+    uploads_dir = uploads_dir or ROOT / paths.get("uploads", "data/uploads")
     run_pipeline_fn = run_pipeline_fn or pipeline.run_pipeline
     app = FastAPI(title="ReferralRelay", version="0.1.0")
 
@@ -99,6 +109,13 @@ def create_app(
         finally:
             c.close()
 
+    def _stored_upload(doc_id: str) -> Path | None:
+        for suffix in (".pdf", ".json"):
+            candidate = uploads_dir / f"{doc_id}{suffix}"
+            if candidate.exists():
+                return candidate
+        return None
+
     @app.post("/referrals", response_model=UploadResponse, status_code=202)
     async def post_referrals(file: UploadFile = File(...)) -> UploadResponse:  # noqa: B008
         content = await file.read()
@@ -114,6 +131,9 @@ def create_app(
         fd, tmp_name = tempfile.mkstemp(suffix=suffix, prefix=f"{doc_id}_")
         with os.fdopen(fd, "wb") as f:
             f.write(content)
+        # D41/FR-8.1: keep the original so FR-8.6 can reprocess without re-upload
+        uploads_dir.mkdir(parents=True, exist_ok=True)
+        (uploads_dir / f"{doc_id}{suffix}").write_bytes(content)
         threading.Thread(
             target=_run_background, args=(Path(tmp_name), doc_id), daemon=True
         ).start()
@@ -158,6 +178,89 @@ def create_app(
             )
             for r in rows
         ]
+
+    # ------------------------------------------------------------------
+    # FR-8.5: delete a referral
+    # ------------------------------------------------------------------
+
+    @app.delete("/referrals/{doc_id}", response_model=DecisionResponse)
+    def delete_referral(doc_id: str) -> DecisionResponse:
+        c = conn()
+        try:
+            state = pipeline.load_state(c, doc_id)
+            if state is None:
+                raise HTTPException(404, f"unknown doc_id: {doc_id}")
+            if state["status"] == pipeline.STATUS_PROCESSING:
+                raise HTTPException(409, "referral is still processing")
+            audit.log_event(c, doc_id, "delete")
+            c.execute("DELETE FROM referrals WHERE doc_id = ?", (doc_id,))
+            c.execute("DELETE FROM records WHERE doc_id = ?", (doc_id,))
+            c.commit()
+        finally:
+            c.close()
+        return DecisionResponse(doc_id=doc_id, status="deleted")
+
+    # ------------------------------------------------------------------
+    # FR-8.6: reprocess from the stored original file (no re-upload)
+    # ------------------------------------------------------------------
+
+    @app.post("/referrals/{doc_id}/reprocess", response_model=UploadResponse,
+              status_code=202)
+    def post_reprocess(doc_id: str) -> UploadResponse:
+        source = _stored_upload(doc_id)
+        c = conn()
+        try:
+            state = pipeline.load_state(c, doc_id)
+            if state is None:
+                raise HTTPException(404, f"unknown doc_id: {doc_id}")
+            if state["status"] == pipeline.STATUS_PROCESSING:
+                raise HTTPException(409, "referral is still processing")
+            if source is None:
+                # Pre-Phase-11 referral: no stored original to re-run
+                raise HTTPException(409, "no stored original file for this referral")
+            pipeline.reset_for_reprocess(c, doc_id)
+        finally:
+            c.close()
+        threading.Thread(
+            target=_run_background, args=(source, doc_id), daemon=True
+        ).start()
+        return UploadResponse(doc_id=doc_id, status=pipeline.STATUS_PROCESSING)
+
+    # ------------------------------------------------------------------
+    # FR-8.7: manual field values -> validate -> draft -> QA (D42)
+    # ------------------------------------------------------------------
+
+    @app.post("/referrals/{doc_id}/fields", response_model=UploadResponse,
+              status_code=202)
+    def post_fields(doc_id: str, body: FieldsRequest) -> UploadResponse:
+        c = conn()
+        try:
+            state = pipeline.load_state(c, doc_id)
+            if state is None:
+                raise HTTPException(404, f"unknown doc_id: {doc_id}")
+            if state["status"] not in pipeline.QUEUE_STATUSES:
+                raise HTTPException(
+                    409, f"referral is not awaiting a decision (status={state['status']})")
+            if state["record"] is None:
+                raise HTTPException(409, "no intake record stored for this referral")
+            try:  # synchronous: bad paths/values are 422, not a failed run
+                pipeline.apply_manual_fields(c, doc_id, body.fields)
+            except ValueError as exc:
+                raise HTTPException(422, str(exc))
+            audit.log_event(c, doc_id, "manual_fields", decision={"fields": body.fields})
+        finally:
+            c.close()
+
+        def _redraft() -> None:
+            c2 = conn()
+            try:
+                pipeline.redraft_referral(c2, doc_id,
+                                          draft_fn=draft_fn, search_fn=search_fn)
+            finally:
+                c2.close()
+
+        threading.Thread(target=_redraft, daemon=True).start()
+        return UploadResponse(doc_id=doc_id, status=pipeline.STATUS_PROCESSING)
 
     @app.post("/referrals/{doc_id}/decision", response_model=DecisionResponse)
     def post_decision(doc_id: str, body: DecisionRequest) -> DecisionResponse:

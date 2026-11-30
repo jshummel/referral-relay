@@ -3,6 +3,7 @@ models/
 .venv/
 data/chroma/
 data/published/
+data/uploads/
 data/referralrelay.sqlite
 
 # Python

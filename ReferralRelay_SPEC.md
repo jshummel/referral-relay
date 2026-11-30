@@ -1,8 +1,8 @@
 # ReferralRelay: Referral-to-Prior-Authorization Pipeline
 
-**Specification v1.6**
+**Specification v1.7**
 **Status:** Approved for build
-**Date:** 2026-11-29
+**Date:** 2026-11-30
 **Owner:** [Name]
 
 ---
@@ -229,10 +229,13 @@ A letter reaches `ready` only when the QA report passes. A `qa_failed` letter is
 
 | ID | Method and path | Behavior |
 |---|---|---|
-| FR-8.1 | `POST /referrals` | Accept a PDF or FHIR JSON upload. Start the pipeline and return `doc_id` and status. |
-| FR-8.2 | `GET /referrals/{doc_id}` | Return status, the intake record with provenance, `missing_information`, issues, and the letter status and QA report. |
+| FR-8.1 | `POST /referrals` | Accept a PDF or FHIR JSON upload. Persist the original file under `data/uploads/` keyed by `doc_id` (D41, enables FR-8.6). Start the pipeline and return `doc_id` and status. |
+| FR-8.2 | `GET /referrals/{doc_id}` | Return status, the current pipeline `stage` (D43) while processing, the intake record with provenance, `missing_information`, issues, and the letter status and QA report. |
 | FR-8.3 | `GET /queue` | List referrals in status `review` or `qa_failed`, oldest first. |
 | FR-8.4 | `POST /referrals/{doc_id}/decision` | Body: `{decision: approve \| reject, reviewer_note}`. Approve is allowed only when the letter is `ready` and no error issues remain. Writes an audit row and triggers publish on approve. |
+| FR-8.5 | `DELETE /referrals/{doc_id}` | Delete the referral (its `referrals` row and, if published, its `records` row). Audit rows are kept (append-only, §7.2 spirit). 409 if the referral is still `processing`; 404 if unknown. Published artifacts on disk are left in place. |
+| FR-8.6 | `POST /referrals/{doc_id}/reprocess` | Re-run the full pipeline for an existing referral from the file persisted by FR-8.1 — no re-upload. Resets derived state (record, issues, letter, QA) first. 409 if the referral is `processing` or if no stored original exists. Returns 202. |
+| FR-8.7 | `POST /referrals/{doc_id}/fields` | Body: `{fields: {field_path: value}}`. Apply human-supplied values to the stored intake record (paths from `missing_information` or any intake field), remove the satisfied `missing_information` entries, then re-run validation, retrieval, drafting, and the QA gate. Allowed only when status is `review` or `qa_failed` and an intake record exists. Manual values carry no provenance (D42); the edit is written to the audit log. |
 
 The API is built with FastAPI and returns Pydantic response models. OpenAPI documentation is generated automatically.
 
@@ -255,9 +258,13 @@ The API is built with FastAPI and returns Pydantic response models. OpenAPI docu
 | FR-10.2 | The page shows three areas: source text with page numbers, the intake record with confidence values and any issues, and the letter with its citations and QA results. |
 | FR-10.3 | Approve and reject buttons call the decision endpoint (FR-8.4). Reject requires a note. |
 | FR-10.4 | The UI calls the REST API. It does not access the database directly. |
-| FR-10.5 | The page provides a file upload (drag-and-drop or browse) that posts the file as multipart to the upload endpoint (FR-8.1) and handles 202 (queued for processing) and 409 (duplicate doc_id). The letter area renders the clean body from FR-6.8 when the API provides it; the claims and sources list remains the traceability view. |
+| FR-10.5 | The page provides a file upload (drag-and-drop or browse) accepting **PDF and FHIR R4 JSON** files, that posts the file as multipart to the upload endpoint (FR-8.1) and handles 202 (queued for processing) and 409 (duplicate doc_id). The letter area renders the clean body from FR-6.8 when the API provides it; the claims and sources list remains the traceability view. |
+| FR-10.6 | While a referral is `processing`, the page shows a processing status bar that reflects the pipeline steps (ingest, redact, extract, validate, retrieve, draft, QA). The UI polls the detail endpoint (FR-8.2) and maps its `stage` (FR-8.2, D43) to the bar. No WebSocket or push channel. |
+| FR-10.7 | When a referral has `missing_information` entries or a `qa_failed` letter, the page offers input fields for the missing intake fields. Submitting them calls FR-8.7 to store the values and regenerate the letter through validation, drafting, and the QA gate. |
+| FR-10.8 | The queue view offers a delete action per referral, calling FR-8.5, with a confirmation message on the result. |
+| FR-10.9 | The detail view offers a reprocess action, calling FR-8.6, so a referral can be re-run through the pipeline without re-uploading its file. |
 
-Click-to-highlight provenance and live field editing are listed in Section 12.
+Click-to-highlight provenance and broad live field editing (beyond the FR-10.7 missing-input form) are listed in Section 12.
 
 ### FR-11 Publish and Audit
 
@@ -354,6 +361,7 @@ paths:
   db: "data/referralrelay.sqlite"
   chroma: "data/chroma"
   published: "data/published"
+  uploads: "data/uploads"     # original uploaded files, keyed by doc_id (D41)
   kb: "data/kb"
 ```
 
@@ -389,7 +397,8 @@ ReferralRelay/
 │   ├── generated/                 # committed synthetic outputs
 │   ├── kb/                        # policy corpus, icd10_subset.json
 │   ├── chroma/                    # git-ignored: vector index
-│   └── published/                 # git-ignored
+│   ├── published/                 # git-ignored
+│   └── uploads/                   # git-ignored: original uploaded files keyed by doc_id (FR-8.1, D41)
 ├── evals/
 │   ├── harness                    # evaluation runner
 │   └── report.json                # generated evaluation report
@@ -497,6 +506,7 @@ The phases below describe the order of work and the completion criteria for each
 | **8. Interfaces** | FR-8 (REST), FR-9 (MCP), FR-10 (review UI) | Section 8.4 checks 4 and 5 pass; approve and reject work through the UI |
 | **9. Publish and evidence** | FR-11, FHIR validation, evaluation report, quality checks, Dockerfile, `AGENT_LOG.md`, demonstration recording | Quality checks pass; report generated; `AGENT_LOG.md` has at least five entries |
 | **10. Output cleanup and upload** | FR-6.4 rewrite, FR-6.8 (clean published letter, PHI restoration), FR-10.5 (UI upload) | A published `letter.pdf` and the UI letter area show no citation brackets and restored PHI values; a referral can be uploaded by drag-and-drop in the browser |
+| **11. UI workflow** | FR-8.5/8.6/8.7 (delete, reprocess, manual fields), FR-10.6 (processing status bar), FR-10.7 (missing-input form + regenerate), FR-10.8 (queue delete), FR-10.9 (reprocess button) | Unit tests for the new endpoints and stage tracking pass; the UI workflows (status bar, manual input + regenerate, delete, reprocess) work against the running API; full check (§8.3) passes |
 
 **Scope reduction order, if a phase runs long:**
 
@@ -584,6 +594,9 @@ A level is extracted only when the source text states it, or describes the behav
 | D35 | UI upload via native browser drag-and-drop | Streamlit `st.file_uploader` posting multipart to FR-8.1 | The UI stays a pure REST client (FR-10.4); no extra endpoint or server-side session state |
 | D38 | Professional PA-letter layout in the published PDF (FR-6.7) | `render_letter_pdf` gains an optional `record` frame: letterhead, payer addressee, RE: block, salutation, signature, SYNTHETIC footer; framing from intake-record fields only | The published letter reads as a real prior-authorization letter; no invented addresses/NPIs/member IDs; the stored draft stays markdown for the UI |
 | D39 | Enriched synthetic referral letters (data-alt adoption) | Referral generator gains comorbidity, prior-hospitalization, and vitals pools; regenerated with seed 42 | More realistic clinical context for extraction and drafting; spec §7.5 counts unchanged |
+| D41 | Original upload persisted in `data/uploads/{doc_id}.{pdf,json}` (FR-8.1) | New git-ignored directory written at upload time | FR-8.6 reprocess can re-run the identical bytes without a re-upload; keeps reprocess deterministic (NFR-2) |
+| D42 | Manual field values (FR-8.7) carry no provenance | The field's provenance entry and `missing_information` entry are removed; an audit row records the edit | A human-typed value has no source span; fabricating one would break QA-2 verbatim and NFR-3 traceability. The audit log is the record of the edit. |
+| D43 | Pipeline stage tracking via a `stage` column on `referrals` (FR-8.2) | Pipeline writes the current stage at each step; the UI polls and renders a progress bar (FR-10.6) | Cheapest correct design: no push channel, no new service; the column is local SQLite only. |
 
 ---
 

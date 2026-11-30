@@ -9,8 +9,8 @@ Run: .venv/bin/streamlit run ui/app.py
 
 from __future__ import annotations
 
-import json
 import os
+import time
 from pathlib import Path
 
 import httpx
@@ -46,9 +46,20 @@ def post(path: str, payload: dict) -> tuple[int, dict]:
     return r.status_code, r.json()
 
 
-def upload_file(uploaded) -> None:
-    """FR-10.5: drag-and-drop / browse upload → multipart POST /referrals.
-    Handles 202 (queued) and 409 (duplicate doc_id)."""
+def request(method: str, path: str, payload: dict | None = None) -> tuple[int, dict]:
+    """FR-8.5/8.6: DELETE/POST action endpoints (no body for DELETE)."""
+    r = httpx.request(method, api_base() + path, json=payload, timeout=120.0)
+    try:
+        body = r.json()
+    except ValueError:
+        body = {}
+    return r.status_code, body
+
+
+def upload_file(uploaded) -> str | None:
+    """FR-10.5: drag-and-drop / browse upload (PDF or FHIR JSON) → multipart
+    POST /referrals. Handles 202 (queued) and 409 (duplicate doc_id).
+    Returns the doc_id on 202 so the caller can show the status bar."""
     with st.spinner(f"Uploading {uploaded.name} (pipeline takes a few minutes)..."):
         try:
             r = httpx.post(
@@ -58,13 +69,47 @@ def upload_file(uploaded) -> None:
             )
         except httpx.HTTPError as exc:
             st.error(f"Upload failed: {exc}")
-            return
+            return None
     if r.status_code == 202:
-        st.success(f"Queued {r.json()['doc_id']} (processing). Upload it again only if you meant a new referral — re-uploading the same name gets 409.")
-    elif r.status_code == 409:
+        doc_id = r.json()["doc_id"]
+        st.success(f"Queued {doc_id} (processing). Upload it again only if you meant a new referral — re-uploading the same name gets 409.")
+        return doc_id
+    if r.status_code == 409:
         st.warning(f"{uploaded.name}: doc_id already exists (409).")
     else:
         st.error(f"Upload failed ({r.status_code}): {r.text}")
+    return None
+
+
+# ---------------------------------------------------------------------------
+# FR-10.6: processing status bar (polls FR-8.2, D43)
+# ---------------------------------------------------------------------------
+
+POLL_SECONDS = 5
+STAGE_LABELS = ("Ingest", "Redact", "Extract", "Validate", "Retrieve", "Draft + QA")
+STAGE_INDEX = {"ingest": 0, "redact": 1, "extract": 2, "validate": 3,
+               "retrieve": 4, "draft": 5, "qa": 5}
+
+
+def render_status_bar(doc_id: str) -> None:
+    """Poll the detail endpoint while `processing`; rerun until it lands."""
+    detail = get(f"/referrals/{doc_id}")
+    if not isinstance(detail, dict):
+        return  # get() already showed an error; let the user retry
+    if detail["status"] != "processing":
+        st.session_state["processing_doc"] = None
+        st.rerun()
+    idx = STAGE_INDEX.get((detail.get("stage") or "ingest"), 0)
+    st.progress(
+        (idx + 1) / len(STAGE_LABELS),
+        text=f"Processing {doc_id}: {STAGE_LABELS[idx]} ({idx + 1}/{len(STAGE_LABELS)})",
+    )
+    st.caption(
+        "  ".join(f"{'✓' if i <= idx else '·'} {label}"
+                  for i, label in enumerate(STAGE_LABELS))
+    )
+    time.sleep(POLL_SECONDS)
+    st.rerun()
 
 
 # ---------------------------------------------------------------------------
@@ -145,6 +190,58 @@ def area_letter(detail: dict) -> None:
         st.warning("No QA report stored.")
 
 
+def manual_fields_form(detail: dict) -> None:
+    """FR-10.7: supply missing intake values, then regenerate the letter
+    (FR-8.7: store values -> validate -> draft -> QA gate)."""
+    record = detail.get("record") or {}
+    qa = detail.get("qa_report") or {}
+    missing = record.get("missing_information") or []
+    if not missing and qa.get("status") == "pass":
+        return
+    st.markdown("**Supply missing input & regenerate**")
+    if missing:
+        st.caption("Values are stored as manual input (no provenance, D42) and the letter is re-drafted through validation and the QA gate.")
+    else:
+        st.caption("No missing fields — the letter failed the QA gate. Regenerate to retry the draft.")
+    values = {
+        field: st.text_input(field, key=f"mf_{field}",
+                             placeholder="e.g. none / 4 / 2026-12-01 / Penicillin")
+        for field in missing
+    }
+    has_input = any((v or "").strip() for v in values.values())
+    if st.button("Regenerate letter",
+                 disabled=bool(missing) and not has_input, key="redraft"):
+        payload = {k: v.strip() for k, v in values.items() if (v or "").strip()}
+        code, body = request("POST", f"/referrals/{detail['doc_id']}/fields",
+                             {"fields": payload})
+        if code == 202:
+            st.session_state["processing_doc"] = detail["doc_id"]
+            st.rerun()
+        else:
+            st.error(f"Manual fields rejected ({code}): {body.get('detail')}")
+
+
+def action_buttons(detail: dict) -> None:
+    """FR-10.8 / FR-10.9: delete a queue referral; reprocess without re-upload."""
+    doc_id = detail["doc_id"]
+    processing = detail["status"] == "processing"
+    col1, col2 = st.columns(2)
+    if col1.button("Reprocess (no re-upload)", disabled=processing, key="reprocess"):
+        code, body = request("POST", f"/referrals/{doc_id}/reprocess")
+        if code == 202:
+            st.session_state["processing_doc"] = doc_id
+            st.rerun()
+        else:
+            st.error(f"Reprocess failed ({code}): {body.get('detail')}")
+    if col2.button("Delete referral", key="delete"):
+        code, body = request("DELETE", f"/referrals/{doc_id}")
+        if code == 200:
+            st.success(f"Deleted {doc_id}.")
+            st.rerun()
+        else:
+            st.error(f"Delete failed ({code}): {body.get('detail')}")
+
+
 def decision_buttons(detail: dict) -> None:
     st.subheader("Decision")
     if detail["status"] not in ("review", "qa_failed"):
@@ -187,7 +284,15 @@ def main() -> None:
         "Upload a referral — drag and drop a PDF or FHIR JSON here, or browse",
         type=["pdf", "json"], key="upload_referral")
     if uploaded is not None:
-        upload_file(uploaded)
+        doc_id = upload_file(uploaded)
+        if doc_id:
+            st.session_state["processing_doc"] = doc_id
+            st.rerun()
+
+    # FR-10.6: while a referral is processing, the status bar owns the page
+    if st.session_state.get("processing_doc"):
+        render_status_bar(st.session_state["processing_doc"])
+        return
 
     queue = get("/queue")
     if queue is None:
@@ -208,12 +313,14 @@ def main() -> None:
     if not isinstance(detail, dict):
         return
     st.subheader(f"{choice} — status: {detail['status']}")
+    action_buttons(detail)
     left, right = st.columns(2)
     with left:
         area_source(detail)
     with right:
         area_record(detail)
     area_letter(detail)
+    manual_fields_form(detail)
     decision_buttons(detail)
 
 

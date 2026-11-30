@@ -22,6 +22,7 @@ paths:
   db: "data/referralrelay.sqlite"
   chroma: "data/chroma"
   published: "data/published"
+  uploads: "data/uploads"    # original uploaded files, keyed by doc_id (D41)
   kb: "data/kb"
 
 api:

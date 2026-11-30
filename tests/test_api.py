@@ -47,13 +47,21 @@ def ready_letter() -> DraftLetter:
 
 def make_fake_runner(qa_status: str = "pass", issues=None):
     """Fake run_pipeline: records a ready-state referral for any upload."""
+    from referralrelay.schemas import IngestedDoc
+
     record = json.loads(
         (GENERATED / "referrals" / "ref_001_intake.json").read_text(encoding="utf-8"))
     status = pipeline.STATUS_REVIEW if qa_status == "pass" else pipeline.STATUS_QA_FAILED
 
     def fake_runner(source_path, *, doc_id, conn, run_id=None, **kw):
+        # The fake stores an ingested doc (Phase-11 re-drafts need source
+        # text); the "Date:" line keeps V-4 happy like the real letter's.
         pipeline.save_state(
             conn, doc_id, status=status, source_type="pdf", sha256="z" * 64,
+            ingested=IngestedDoc(
+                doc_id=doc_id, source_type="pdf", sha256="z" * 64,
+                text="Patient: Test Person. Referring provider: Dr. A. "
+                     "Date: 2026-10-23."),
             record=record, issues=issues or [],
             letter=ready_letter() if qa_status == "pass" else None,
             qa_report=QAReport(status=qa_status, failures=[]),
@@ -72,10 +80,56 @@ def client(tmp_path):
     app = api_mod.create_app(
         db_path=db,
         published_dir=tmp_path / "published",
+        uploads_dir=tmp_path / "uploads",
         run_pipeline_fn=make_fake_runner(),
     )
     with TestClient(app) as c:
         yield c
+
+
+def make_fake_redraft():
+    """Fake draft_fn for the FR-8.7 re-draft path (no model servers)."""
+    from referralrelay.letter import DraftResult
+
+    def draft(record, chunks, source_text, template_id, *, agent=None,
+              conn=None, run_id=None, redacted_text=None):
+        report = QAReport(status="pass", failures=[])
+        return DraftResult(letter=ready_letter(), attempts=[ready_letter()],
+                           final_report=report, status="pass")
+
+    return draft
+
+
+def make_fake_search(query, top_k: int = 5):
+    from referralrelay.schemas import RetrievedChunk
+
+    return [RetrievedChunk(chunk_id="c1", doc_id="snf_policy_v1",
+                           section="criteria-1", text="t", score=0.9)]
+
+
+@pytest.fixture
+def fields_client(tmp_path):
+    """Client whose FR-8.7 re-draft uses fakes (no model servers)."""
+    from referralrelay import audit
+
+    db = tmp_path / "f.sqlite"
+    audit.init_db(db)
+    app = api_mod.create_app(
+        db_path=db, published_dir=tmp_path / "p", uploads_dir=tmp_path / "u",
+        run_pipeline_fn=make_fake_runner(),
+        draft_fn=make_fake_redraft(), search_fn=make_fake_search,
+    )
+    with TestClient(app) as c:
+        yield c
+
+
+def _seed_status(client_db, doc_id, status):
+    from referralrelay import audit
+
+    c = audit.init_db(client_db)
+    pipeline.init_pipeline_tables(c)
+    pipeline.save_state(c, doc_id, status=status)
+    c.close()
 
 
 @pytest.fixture
@@ -124,6 +178,14 @@ def test_upload_duplicate_doc_id_conflicts(client):
     assert upload(client, REF_001_PDF)["status"] == 202
     wait_status(client, "ref_001")  # let the first run land before re-checking
     assert upload(client, REF_001_PDF)["status"] == 409
+
+
+def test_upload_persists_original_file(client, tmp_path):
+    """D41/FR-8.1: the original upload is kept in data/uploads/ keyed by doc_id."""
+    upload(client, REF_001_PDF)
+    saved = tmp_path / "uploads" / "ref_001.pdf"
+    assert saved.exists()
+    assert saved.read_bytes() == REF_001_PDF.read_bytes()
 
 
 def test_get_unknown_referral_404(client):
@@ -294,6 +356,113 @@ def test_decision_on_non_queued_referral_409(tmp_path):
         r = tc.post("/referrals/busy/decision", json={"decision": "reject",
                                                      "reviewer_note": "x"})
         assert r.status_code == 409
+
+
+# ---------------------------------------------------------------------------
+# FR-8.5 / 8.6 / 8.7 (Phase 11)
+# ---------------------------------------------------------------------------
+
+
+def test_delete_referral_removes_row(client):
+    upload(client, REF_001_PDF)
+    wait_status(client, "ref_001")
+    r = client.delete("/referrals/ref_001")
+    assert r.status_code == 200
+    assert client.get("/referrals/ref_001").status_code == 404
+
+
+def test_delete_unknown_404(client):
+    assert client.delete("/referrals/ghost").status_code == 404
+
+
+def test_delete_processing_409(client, client_db):
+    _seed_status(client_db, "busy", "processing")
+    assert client.delete("/referrals/busy").status_code == 409
+
+
+def test_delete_published_also_clears_records_row(client, client_db):
+    from referralrelay import audit
+
+    upload(client, REF_001_PDF)
+    wait_status(client, "ref_001")
+    client.post("/referrals/ref_001/decision",
+                json={"decision": "approve", "reviewer_note": "ok"})
+    c = audit.init_db(client_db)
+    assert c.execute(
+        "SELECT COUNT(*) FROM records WHERE doc_id = 'ref_001'").fetchone()[0] == 1
+    c.close()
+    assert client.delete("/referrals/ref_001").status_code == 200
+    c = audit.init_db(client_db)
+    assert c.execute(
+        "SELECT COUNT(*) FROM records WHERE doc_id = 'ref_001'").fetchone()[0] == 0
+    c.close()
+
+
+def test_reprocess_reruns_pipeline_without_reupload(client):
+    upload(client, REF_001_PDF)
+    wait_status(client, "ref_001")
+    r = client.post("/referrals/ref_001/reprocess")
+    assert r.status_code == 202
+    assert r.json()["status"] == "processing"
+    assert wait_status(client, "ref_001") == "review"
+
+
+def test_reprocess_missing_upload_409(client, client_db):
+    _seed_status(client_db, "no_up", "qa_failed")
+    assert client.post("/referrals/no_up/reprocess").status_code == 409
+
+
+def test_reprocess_processing_409(client, client_db):
+    _seed_status(client_db, "busy", "processing")
+    assert client.post("/referrals/busy/reprocess").status_code == 409
+
+
+def test_manual_fields_triggers_redraft(fields_client, tmp_path):
+    upload(fields_client, REF_001_PDF)
+    wait_status(fields_client, "ref_001")
+    r = fields_client.post(
+        "/referrals/ref_001/fields",
+        json={"fields": {"clinical.functional_mobility": "4"}})
+    assert r.status_code == 202
+    wait_status(fields_client, "ref_001")
+    body = fields_client.get("/referrals/ref_001").json()
+    assert body["record"]["clinical"]["functional_mobility"] == 4
+    assert body["letter"] is not None  # re-drafted via the fake drafter
+    assert body["stage"] is not None
+
+
+def test_manual_fields_invalid_value_422(fields_client):
+    upload(fields_client, REF_001_PDF)
+    wait_status(fields_client, "ref_001")
+    r = fields_client.post(
+        "/referrals/ref_001/fields",
+        json={"fields": {"referral.expected_admit_date": "not-a-date"}})
+    assert r.status_code == 422
+
+
+def test_manual_fields_unknown_path_422(fields_client):
+    upload(fields_client, REF_001_PDF)
+    wait_status(fields_client, "ref_001")
+    r = fields_client.post(
+        "/referrals/ref_001/fields",
+        json={"fields": {"no.such.path": "x"}})
+    assert r.status_code == 422
+
+
+def test_manual_fields_not_queued_409(fields_client):
+    upload(fields_client, REF_001_PDF)
+    wait_status(fields_client, "ref_001")
+    fields_client.post("/referrals/ref_001/decision",
+                       json={"decision": "approve", "reviewer_note": "ok"})
+    r = fields_client.post("/referrals/ref_001/fields",
+                           json={"fields": {"patient.name": "x"}})
+    assert r.status_code == 409
+
+
+def test_manual_fields_unknown_doc_404(fields_client):
+    r = fields_client.post("/referrals/ghost/fields",
+                           json={"fields": {"patient.name": "x"}})
+    assert r.status_code == 404
 
 
 # ---------------------------------------------------------------------------

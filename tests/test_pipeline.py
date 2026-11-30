@@ -314,3 +314,130 @@ def test_injection_patterns_logged(conn, gold):
     ).fetchall()
     assert rows and "inj_ignore_instructions" in rows[0][0]
     assert status == pipeline.STATUS_REVIEW
+
+
+# ---------------------------------------------------------------------------
+# Phase 11: stage tracking (D43), reprocess reset (D41), manual fields (D42)
+# ---------------------------------------------------------------------------
+
+
+def test_stage_column_tracks_pipeline_steps(conn, gold):
+    """D43/FR-8.2: the `stage` column reflects the current pipeline step."""
+    record, pdf = gold
+    seen = {}
+
+    def spy_extract(ingested, redacted, **kw):
+        seen["at_extract"] = pipeline.load_state(conn, "t_stage")["stage"]
+        return fake_extract(record)(ingested, redacted, **kw)
+
+    def spy_draft(record_, chunks, source_text, template_id, **kw):
+        seen["at_draft"] = pipeline.load_state(conn, "t_stage")["stage"]
+        return fake_draft("pass")(record_, chunks, source_text, template_id, **kw)
+
+    pipeline.run_pipeline(
+        pdf, doc_id="t_stage", conn=conn, run_id="t_stage",
+        referral_date=date(2026, 1, 15),
+        extract_fn=spy_extract, draft_fn=spy_draft, search_fn=fake_search,
+    )
+    assert seen == {"at_extract": "extract", "at_draft": "draft"}
+    final = pipeline.load_state(conn, "t_stage")
+    assert final["stage"] == "qa"  # last step recorded before the final save
+    assert list(pipeline.STAGES) == [
+        "ingest", "redact", "extract", "validate", "retrieve", "draft", "qa"]
+
+
+def test_reset_for_reprocess_clears_derived_state(conn):
+    """D41/FR-8.6: reprocess resets derived state, keeps the row."""
+    from referralrelay.schemas import Issue
+
+    pipeline.save_state(
+        conn, "t_reset", status=pipeline.STATUS_QA_FAILED, source_type="pdf",
+        sha256="x" * 64, record={"patient": {}},
+        issues=[Issue(code="V-6", severity="warning", detail="m")],
+        letter=make_letter(), qa_report=QAReport(status="qa_failed", failures=[]),
+        error="boom", stage="draft",
+    )
+    pipeline.reset_for_reprocess(conn, "t_reset")
+    row = pipeline.load_state(conn, "t_reset")
+    assert row["status"] == pipeline.STATUS_PROCESSING
+    assert row["record"] is None
+    assert row["issues"] is None
+    assert row["letter"] is None
+    assert row["qa_report"] is None
+    assert row["error"] is None
+    assert row["stage"] is None
+    with pytest.raises(ValueError):
+        pipeline.reset_for_reprocess(conn, "ghost")
+
+
+def test_apply_manual_fields_updates_record_and_cleans_provenance(conn, gold):
+    """D42/FR-8.7: typed coercion, missing_information shrink, provenance drop."""
+    record, _ = gold
+    rec = record.model_copy(deep=True)
+    rec.clinical.allergies = []
+    rec.missing_information = ["clinical.allergies", "referral.expected_admit_date"]
+    from referralrelay.schemas import ProvenanceField
+
+    rec.provenance["clinical.functional_mobility"] = ProvenanceField(
+        value=rec.clinical.functional_mobility, confidence=0.9,
+        source_span="some span", page=1)
+    pipeline.save_state(conn, "t_manual", status=pipeline.STATUS_QA_FAILED, record=rec)
+    pipeline.apply_manual_fields(
+        conn, "t_manual",
+        {"clinical.allergies": "Penicillin, Codeine",
+         "referral.expected_admit_date": "2026-12-01",
+         "clinical.functional_mobility": "4"},
+    )
+    r = pipeline.load_state(conn, "t_manual")["record"]
+    assert r["clinical"]["allergies"] == ["Penicillin", "Codeine"]
+    assert r["referral"]["expected_admit_date"] == "2026-12-01"
+    assert r["clinical"]["functional_mobility"] == 4
+    assert r["missing_information"] == []
+    # D42: edited paths lose their provenance entry
+    assert "clinical.functional_mobility" not in r["provenance"]
+
+
+def test_apply_manual_fields_rejects_bad_paths_and_values(conn, gold):
+    record, _ = gold
+    pipeline.save_state(conn, "t_bad", status=pipeline.STATUS_REVIEW, record=record)
+    with pytest.raises(ValueError):
+        pipeline.apply_manual_fields(conn, "t_bad", {"no.such.path": "x"})
+    with pytest.raises(ValueError):
+        pipeline.apply_manual_fields(
+            conn, "t_bad", {"referral.expected_admit_date": "not-a-date"})
+    with pytest.raises(ValueError):
+        pipeline.apply_manual_fields(conn, "t_bad", {"clinical.functional_mobility": "high"})
+
+
+def test_apply_manual_fields_requires_record(conn):
+    pipeline.save_state(conn, "t_norec", status=pipeline.STATUS_REVIEW)
+    with pytest.raises(ValueError):
+        pipeline.apply_manual_fields(conn, "t_norec", {"patient.name": "x"})
+
+
+def test_redraft_referral_revalidates_and_redrafts(conn, gold):
+    """FR-8.7: manual fields -> validate -> retrieve -> draft -> QA."""
+    record, _ = gold
+    rec = record.model_copy(deep=True)
+    rec.clinical.allergies = []
+    rec.missing_information = ["clinical.allergies"]
+    ingested = IngestedDoc(
+        doc_id="t_redraft", source_type="pdf", sha256="y" * 64,
+        text="Patient: Test Person. Referring provider: Dr. A. Date: 2026-10-23.",
+    )
+    pipeline.save_state(
+        conn, "t_redraft", status=pipeline.STATUS_QA_FAILED, source_type="pdf",
+        sha256="y" * 64, ingested=ingested, record=rec,
+    )
+    status = pipeline.redraft_referral(
+        conn, "t_redraft",
+        fields={"clinical.allergies": "none"},
+        draft_fn=fake_draft("pass"), search_fn=fake_search,
+    )
+    assert status == pipeline.STATUS_REVIEW
+    row = pipeline.load_state(conn, "t_redraft")
+    assert row["record"]["clinical"]["allergies"] == ["none"]
+    assert "clinical.allergies" not in row["record"]["missing_information"]
+    assert row["letter"] is not None
+    assert row["qa_report"]["status"] == "pass"
+    assert row["issues"] == []  # V-5 satisfied after the manual input

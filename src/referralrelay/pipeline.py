@@ -18,10 +18,14 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+import types
+import typing
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
+
+from pydantic import BaseModel, ValidationError
 
 from referralrelay import audit, kb
 from referralrelay import ingest as ingest_mod
@@ -63,6 +67,10 @@ LETTER_QA_FAILED = "qa_failed"
 
 QUEUE_STATUSES = (STATUS_REVIEW, STATUS_QA_FAILED)
 
+# D43/FR-8.2: pipeline steps in execution order; the `stage` column holds the
+# current step while status is `processing` (the UI renders it as a bar).
+STAGES = ("ingest", "redact", "extract", "validate", "retrieve", "draft", "qa")
+
 _REFERRALS_DDL = """
 CREATE TABLE IF NOT EXISTS referrals (
     doc_id TEXT PRIMARY KEY,
@@ -76,13 +84,18 @@ CREATE TABLE IF NOT EXISTS referrals (
     issues_json TEXT,
     letter_json TEXT,
     qa_json TEXT,
-    error TEXT
+    error TEXT,
+    stage TEXT
 );
 """
 
 
 def init_pipeline_tables(conn: sqlite3.Connection) -> None:
     conn.executescript(_REFERRALS_DDL)
+    # Migration for pre-Phase-11 databases (local dev SQLite, not shared).
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(referrals)")}
+    if "stage" not in cols:
+        conn.execute("ALTER TABLE referrals ADD COLUMN stage TEXT")
     conn.commit()
 
 
@@ -122,6 +135,7 @@ def save_state(
     letter: Any | None = None,
     qa_report: QAReport | dict | None = None,
     error: str | None = None,
+    stage: str | None = None,
 ) -> None:
     """Upsert the stored state for one referral (partial updates allowed)."""
     now = datetime.now(UTC).isoformat()
@@ -131,8 +145,8 @@ def save_state(
         created_at = created_at or now
         conn.execute(
             "INSERT INTO referrals (doc_id, status, created_at, updated_at, source_type, "
-            "sha256, ingested_json, record_json, issues_json, letter_json, qa_json, error) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "sha256, ingested_json, record_json, issues_json, letter_json, qa_json, error, stage) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 doc_id,
                 status or STATUS_PROCESSING,
@@ -146,6 +160,7 @@ def save_state(
                 _json(letter),
                 _json(qa_report),
                 error,
+                stage,
             ),
         )
     else:
@@ -155,7 +170,8 @@ def save_state(
             "source_type = COALESCE(?, source_type), sha256 = COALESCE(?, sha256), "
             "ingested_json = COALESCE(?, ingested_json), record_json = COALESCE(?, record_json), "
             "issues_json = COALESCE(?, issues_json), letter_json = COALESCE(?, letter_json), "
-            "qa_json = COALESCE(?, qa_json), error = COALESCE(?, error) "
+            "qa_json = COALESCE(?, qa_json), error = COALESCE(?, error), "
+            "stage = COALESCE(?, stage) "
             "WHERE doc_id = ?",
             (
                 status or old_status,
@@ -168,6 +184,7 @@ def save_state(
                 _json(letter),
                 _json(qa_report),
                 error,
+                stage,
                 doc_id,
             ),
         )
@@ -178,7 +195,7 @@ def load_state(conn: sqlite3.Connection, doc_id: str) -> dict | None:
     """Return the stored state for one referral, JSON fields decoded."""
     cur = conn.execute(
         "SELECT doc_id, status, created_at, updated_at, source_type, sha256, "
-        "ingested_json, record_json, issues_json, letter_json, qa_json, error "
+        "ingested_json, record_json, issues_json, letter_json, qa_json, error, stage "
         "FROM referrals WHERE doc_id = ?",
         (doc_id,),
     )
@@ -186,12 +203,162 @@ def load_state(conn: sqlite3.Connection, doc_id: str) -> dict | None:
     if row is None:
         return None
     keys = ("doc_id", "status", "created_at", "updated_at", "source_type", "sha256",
-            "ingested", "record", "issues", "letter", "qa_report", "error")
+            "ingested", "record", "issues", "letter", "qa_report", "error", "stage")
     out = dict(zip(keys, row))
     for key in ("ingested", "record", "issues", "letter", "qa_report"):
         if out[key] is not None:
             out[key] = json.loads(out[key])
     return out
+
+
+def reset_for_reprocess(conn: sqlite3.Connection, doc_id: str) -> None:
+    """D41/FR-8.6: clear derived state so the pipeline can re-run from the
+    stored original file. Keeps the row (and its ingested metadata)."""
+    row = conn.execute("SELECT doc_id FROM referrals WHERE doc_id = ?", (doc_id,)).fetchone()
+    if row is None:
+        raise ValueError(f"unknown doc_id: {doc_id}")
+    now = datetime.now(UTC).isoformat()
+    conn.execute(
+        "UPDATE referrals SET status = ?, updated_at = ?, ingested_json = NULL, "
+        "record_json = NULL, issues_json = NULL, letter_json = NULL, qa_json = NULL, "
+        "error = NULL, stage = NULL WHERE doc_id = ?",
+        (STATUS_PROCESSING, now, doc_id),
+    )
+    conn.commit()
+
+
+# ---------------------------------------------------------------------------
+# Phase 11: manual fields + re-draft (FR-8.7, D42)
+# ---------------------------------------------------------------------------
+
+def _field_annotation(node: Any, leaf: str) -> Any:
+    """Annotation for `leaf` on a Pydantic section model, unwrapping Optional."""
+    fields = getattr(type(node), "model_fields", None)
+    if not fields or leaf not in fields:
+        return None
+    ann = fields[leaf].annotation
+    if isinstance(ann, types.UnionType) or typing.get_origin(ann) is typing.Union:
+        args = [a for a in typing.get_args(ann) if a is not type(None)]
+        return args[0] if args else None
+    return ann
+
+
+def _coerce_manual_value(raw: str, annotation: Any) -> Any:
+    if annotation is None:
+        return raw.strip()
+    if typing.get_origin(annotation) is list:  # e.g. allergies: list[str]
+        return [part.strip() for part in raw.split(",") if part.strip()]
+    if annotation is date:
+        try:
+            return date.fromisoformat(raw.strip())
+        except ValueError as exc:
+            raise ValueError(f"not a valid date: {raw!r}") from exc
+    if annotation is int:
+        try:
+            return int(raw.strip())
+        except ValueError as exc:
+            raise ValueError(f"not a valid integer: {raw!r}") from exc
+    if annotation is float:
+        try:
+            return float(raw.strip())
+        except ValueError as exc:
+            raise ValueError(f"not a valid number: {raw!r}") from exc
+    return raw.strip()
+
+
+def apply_manual_fields(
+    conn: sqlite3.Connection, doc_id: str, fields: dict[str, str],
+) -> None:
+    """FR-8.7/D42: store human-supplied values in the intake record.
+
+    Values are coerced to the field's declared type. Edited paths lose their
+    provenance entry (a typed value has no source span) and satisfied
+    `missing_information` entries are removed. Constraint violations (e.g.
+    functional_mobility out of 1-6) raise ValueError.
+    """
+    state = load_state(conn, doc_id)
+    if state is None:
+        raise ValueError(f"unknown doc_id: {doc_id}")
+    if not state["record"]:
+        raise ValueError(f"no intake record stored for {doc_id}")
+    record = IntakeRecord.model_validate(state["record"])
+    for path, raw in fields.items():
+        node = record
+        parts = path.split(".")
+        for part in parts[:-1]:
+            if not isinstance(node, BaseModel) or not hasattr(node, part):
+                raise ValueError(f"unknown field path: {path}")
+            node = getattr(node, part)
+        leaf = parts[-1]
+        if not isinstance(node, BaseModel) or not hasattr(node, leaf):
+            raise ValueError(f"unknown field path: {path}")
+        setattr(node, leaf, _coerce_manual_value(raw, _field_annotation(node, leaf)))
+    for path in fields:  # D42: manual values carry no provenance
+        record.provenance.pop(path, None)
+    record.missing_information = [
+        m for m in record.missing_information if m not in fields]
+    try:  # enforce field constraints (e.g. functional_mobility 1-6)
+        IntakeRecord.model_validate(record.model_dump())
+    except ValidationError as exc:
+        raise ValueError(f"invalid value: {exc.errors()[0]['msg']}") from exc
+    save_state(conn, doc_id, record=record)
+
+
+def redraft_referral(
+    conn: sqlite3.Connection,
+    doc_id: str,
+    *,
+    fields: dict[str, str] | None = None,
+    draft_fn: Callable[..., Any] | None = None,
+    search_fn: Callable[..., Any] | None = None,
+) -> str:
+    """FR-8.7: validate -> retrieve -> draft -> QA from the stored state.
+
+    With `fields`, the human-supplied values are applied first (D42). No
+    re-ingestion and no re-extraction. Returns the new referral status.
+    """
+    state = load_state(conn, doc_id)
+    if state is None:
+        raise ValueError(f"unknown doc_id: {doc_id}")
+    if fields:
+        apply_manual_fields(conn, doc_id, fields)
+        state = load_state(conn, doc_id)
+    if not state["record"]:
+        raise ValueError(f"no intake record to re-draft for {doc_id}")
+    ingested = state["ingested"]
+    if not ingested or not ingested.get("text"):
+        raise ValueError(f"no ingested source stored for {doc_id}; cannot re-draft")
+    record = IntakeRecord.model_validate(state["record"])
+    draft_fn = draft_fn or letter_mod.draft_letter
+    search_fn = search_fn or kb.search_policy
+    config = load_config()
+
+    save_state(conn, doc_id, status=STATUS_PROCESSING, stage="validate")
+    referral_date = resolve_referral_date(ingested["text"], None)
+    validated = validate(record, referral_date=referral_date)
+    save_state(conn, doc_id, issues=[i.model_dump() for i in validated.issues])
+    if any(i.severity == "error" for i in validated.issues):
+        # FR-4: error severity blocks drafting (keeps the previous letter, if any)
+        save_state(conn, doc_id, status=STATUS_REVIEW)
+        return STATUS_REVIEW
+
+    redacted = redact_text(ingested["text"], doc_id=doc_id,
+                           rescan=config.get("pipeline", {}).get("redaction_rescan", True))
+    save_state(conn, doc_id, stage="retrieve")
+    chunks = search_fn(kb.build_query(record),
+                       top_k=config.get("pipeline", {}).get("retrieval_top_k", 5))
+    save_state(conn, doc_id, stage="draft")
+    result = draft_fn(
+        record, chunks, ingested["text"], validated.template_id or "generic",
+        conn=conn, run_id=doc_id, redacted_text=redacted.redacted_text,
+    )
+    letter_status = LETTER_READY if result.status == "pass" else LETTER_QA_FAILED
+    save_state(conn, doc_id, letter=result.letter, qa_report=result.final_report,
+               status=STATUS_REVIEW if letter_status == LETTER_READY else STATUS_QA_FAILED,
+               stage="qa")
+    audit.log_event(conn, doc_id, "draft_done",
+                    decision={"letter_status": letter_status, "redraft": True})
+    return STATUS_REVIEW if letter_status == LETTER_READY else STATUS_QA_FAILED
 
 
 def list_queue(conn: sqlite3.Connection) -> list[dict]:
@@ -241,7 +408,7 @@ def run_pipeline(
         audit.log_event(conn, run_id, "pipeline_error", decision=f"failed:{reason}")
         return status
 
-    save_state(conn, doc_id, status=STATUS_PROCESSING)
+    save_state(conn, doc_id, status=STATUS_PROCESSING, stage="ingest")
 
     try:
         return _run_stages(
@@ -280,6 +447,7 @@ def _run_stages(
 
     # FR-2: redact (only redacted_text may reach a model)
     rescan = config.get("pipeline", {}).get("redaction_rescan", True)
+    save_state(conn, doc_id, stage="redact")
     redacted = redact_text(ingested.text, doc_id=ingested.doc_id, rescan=rescan)
     audit.record_redactions(conn, redacted)
     if redacted.blocked:
@@ -287,6 +455,7 @@ def _run_stages(
         return fail("residual_phi", status=STATUS_REVIEW)
 
     # FR-3: extract
+    save_state(conn, doc_id, stage="extract")
     result = extract_fn(ingested, redacted)
     record: IntakeRecord = result.record
     audit.log_event(
@@ -301,6 +470,7 @@ def _run_stages(
                         decision={"injection_pattern_detected": result.injection_patterns})
 
     # FR-4: validate
+    save_state(conn, doc_id, stage="validate")
     validated = validate(record, referral_date=referral_date)
     audit.log_event(conn, run_id, "validate",
                     decision={"route": str(validated.route),
@@ -316,11 +486,13 @@ def _run_stages(
         return STATUS_REVIEW
 
     # FR-5: retrieval
+    save_state(conn, doc_id, stage="retrieve")
     chunks = search_fn(kb.build_query(record), top_k=config.get("pipeline", {}).get("retrieval_top_k", 5))
     audit.log_event(conn, run_id, "retrieval",
                     decision={"chunks": [c.citation_key for c in chunks]})
 
     # FR-6: draft + QA (draft_letter logs its own per-attempt audit rows)
+    save_state(conn, doc_id, stage="draft")
     result = draft_fn(
         record, chunks, ingested.text, validated.template_id or "generic",
         conn=conn, run_id=run_id, redacted_text=redacted.redacted_text,
@@ -328,7 +500,8 @@ def _run_stages(
     letter = result.letter
     letter_status = LETTER_READY if result.status == "pass" else LETTER_QA_FAILED
     save_state(conn, doc_id, letter=letter, qa_report=result.final_report,
-               status=STATUS_REVIEW if letter_status == LETTER_READY else STATUS_QA_FAILED)
+               status=STATUS_REVIEW if letter_status == LETTER_READY else STATUS_QA_FAILED,
+               stage="qa")
     audit.log_event(conn, run_id, "draft_done",
                     decision={"letter_status": letter_status,
                               "attempts": len(result.attempts)})
