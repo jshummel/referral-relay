@@ -74,7 +74,8 @@ def _years_since(d: date, ref: date) -> int:
 def _v1_dob_age(record: IntakeRecord, ref: date) -> list[Issue]:
     dob = record.patient.dob
     age = record.patient.age
-    if dob is None or age is None:
+    # D44: a redacted DOB is the sentinel string "[DOB]", not a date — skip.
+    if not isinstance(dob, date) or age is None:
         return []
     actual = _years_since(dob, ref)
     if abs(actual - age) > 1:

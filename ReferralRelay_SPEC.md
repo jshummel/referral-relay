@@ -135,7 +135,7 @@ Only `redacted_text` is sent to any model. Every model-bound input is checked to
 | FR-3.2 | Set temperature to 0. Limit retries on output validation to 2. |
 | FR-3.3 | Place document text between `<<<DOCUMENT_START>>>` and `<<<DOCUMENT_END>>>`. The system prompt states that content inside these markers is data, not instructions. |
 | FR-3.4 | Record provenance for each extracted field: `value`, `confidence` (0–1), `source_span`, `page`. |
-| FR-3.5 | Never emit a value without a supporting span. Record the field in `missing_information` instead. |
+| FR-3.5 | Never emit a value without a supporting span. Record the field in `missing_information` instead. Fields whose source value is a redacted PHI span hold the typed token (`[PATIENT_NAME]`, `[DOB]`) in place of a value and are **not** listed as missing; the original is restored at the output boundary (FR-6.8). A field absent from the source entirely stays `null` and is listed. |
 
 **`IntakeRecord` (summary):**
 

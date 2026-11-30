@@ -39,3 +39,4 @@
 - The extractor model can double-nest the provenance map (`provenance.provenance.referral.*`), leaving keys with a redundant `provenance.` prefix after the D23 flatten; strip leading `provenance.` segments in the repair (flat keys win) or provenance membership assertions silently miss.
 - Resumable evals must key cache reuse on input identity (sha256), not just model+prompt version — after regenerating data, eval_extraction.py silently reported pre-regeneration numbers ("reused from previous run" × 20).
 - `X | None` annotations on Pydantic v2 models are `types.UnionType` (3.10+), so `typing.get_origin(ann) is typing.Union` does NOT catch them — check `isinstance(ann, types.UnionType)` too (hit in `pipeline._field_annotation`, Phase 11).
+- Pydantic v2 smart union: `date | str | None` silently coerces nothing — an ISO date string matches `str` first and the `date` branch is skipped. Use `date | Literal["<sentinel>"] | None` for sentinel-typed fields (D44).

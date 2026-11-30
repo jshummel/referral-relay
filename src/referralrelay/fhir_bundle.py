@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import copy
 import re
+from datetime import date
 
 from fhir.resources.bundle import Bundle
 from pydantic import ValidationError
@@ -65,7 +66,7 @@ def build_bundle(record: IntakeRecord) -> dict:
     patient: dict = {"resourceType": "Patient", "id": "P1"}
     if record.patient.name and not is_token(record.patient.name):
         patient["name"] = [_split_name(record.patient.name)]
-    if record.patient.dob is not None:
+    if isinstance(record.patient.dob, date):  # D44: omit the "[DOB]" sentinel (FR-11.5/D32)
         patient["birthDate"] = record.patient.dob.isoformat()
     if record.patient.sex in GENDER_MAP:
         patient["gender"] = GENDER_MAP[record.patient.sex]

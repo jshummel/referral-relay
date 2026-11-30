@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from datetime import date
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -28,7 +28,12 @@ class ProvenanceField(BaseModel):
 
 class Patient(BaseModel):
     name: str | None = None
-    dob: date | None = None
+    # D44: the redaction sentinel ("[DOB]") occupies the field in place of a
+    # date when the source DOB is a redacted span (restored at the FR-6.8
+    # output boundary), mirroring `name`. ISO strings still coerce to date.
+    # A bare `str` branch is not an option: Pydantic's smart union would
+    # let every ISO date match `str` first and skip the `date` branch.
+    dob: date | Literal["[DOB]"] | None = None
     age: int | None = Field(default=None, ge=0)
     sex: str | None = None
 

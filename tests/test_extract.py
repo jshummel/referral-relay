@@ -84,11 +84,12 @@ def test_temperature_is_zero():
 # ---------------------------------------------------------------------------
 
 
-def _fake_record(referring_provider=None):
+def _fake_record(referring_provider=None, missing=None, dob=None):
     return IntakeRecord.model_validate({
-        "patient": {"name": "[PATIENT_NAME]"},
+        "patient": {"name": "[PATIENT_NAME]", "dob": dob},
         "clinical": {},
         "referral": {"referring_provider": referring_provider},
+        "missing_information": missing or [],
     })
 
 
@@ -123,6 +124,50 @@ def test_referring_provider_backfill_does_not_overwrite(monkeypatch):
     assert record.referral.referring_provider == "Dr. Kept Value"
 
 
+def test_dob_sentinel_backfilled_when_redacted(monkeypatch):
+    """D44: a redacted DOB carries the typed token in the record (like the
+    name) and is not reported missing — the false
+    'Missing information: patient.dob' alert must not fire."""
+    record = _run_fake_extract(monkeypatch, _fake_record())
+    assert record.patient.dob == "[DOB]"
+    assert "patient.dob" not in record.missing_information
+
+
+def test_dob_sentinel_drops_model_emitted_missing_entry(monkeypatch):
+    """The model's prompt example still says null + missing_information;
+    deterministic code (D5/D44) corrects both."""
+    record = _run_fake_extract(
+        monkeypatch,
+        _fake_record(missing=["patient.dob", "clinical.functional_mobility"]))
+    assert record.patient.dob == "[DOB]"
+    assert "patient.dob" not in record.missing_information
+    assert "clinical.functional_mobility" in record.missing_information
+
+
+def test_dob_stays_null_and_missing_without_dob_span(monkeypatch):
+    """Source with no DOB at all (e.g. inc_001): no span, no sentinel —
+    the field stays null and stays listed in missing_information."""
+    from referralrelay import llm
+    from referralrelay.extract import extract
+    from referralrelay.schemas import IngestedDoc
+
+    text = "Referral letter. Date: 2026-11-03. Re: Jane Doe, age 70, female."
+    ingested = IngestedDoc(doc_id="t", source_type="pdf", sha256="x",
+                           pages=[PageText(page=1, text=text)], text=text)
+    redacted = redact_text(text, doc_id="t")
+    assert "[DOB]" not in redacted.redacted_text
+
+    def fake(agent, prompt, deps, **kwargs):
+        return AgentCall(data=_fake_record(), model_id="test", prompt_version="test",
+                         metrics=AgentCallMetrics(latency_ms=1.0, requests=1,
+                                                  input_tokens=1, output_tokens=1))
+
+    monkeypatch.setattr(llm, "run_agent", fake)
+    record = extract(ingested, redacted).record
+    assert record.patient.dob is None
+    assert "patient.dob" in record.missing_information
+
+
 # Integration: one real extraction against the local chat server
 # ---------------------------------------------------------------------------
 
@@ -147,10 +192,11 @@ def test_extract_ref_001_against_local_model():
     result = extract(ingested, redacted)
 
     record = result.record
-    # Redacted fields: name keeps the token, dob is null + reported missing.
+    # Redacted fields: name and dob keep their tokens (D21/D44), neither is
+    # reported missing.
     assert record.patient.name == "[PATIENT_NAME]"
-    assert record.patient.dob is None
-    assert "patient.dob" in record.missing_information
+    assert record.patient.dob == "[DOB]"
+    assert "patient.dob" not in record.missing_information
     # Unredacted fields match the gold (ref_001).
     assert record.patient.age == fixture.intake.patient.age
     assert record.clinical.functional_mobility == fixture.intake.clinical.functional_mobility

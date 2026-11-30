@@ -44,6 +44,19 @@ def with_updates(record: IntakeRecord, **sections) -> IntakeRecord:
 # Build
 # ---------------------------------------------------------------------------
 
+def test_bundle_omits_dob_sentinel():
+    """D44/D32: a redacted DOB is the token `[DOB]`, not a date — FR-11.5
+    omission applies (never emit a sentinel), so birthDate is left out."""
+    record = gold_record("referrals", "ref_002")
+    data = record.model_dump()
+    data["patient"]["dob"] = "[DOB]"
+    bundle = build_bundle(IntakeRecord.model_validate(data))
+    patients = [e["resource"] for e in bundle["entry"]
+                if e["resource"]["resourceType"] == "Patient"]
+    assert len(patients) == 1
+    assert "birthDate" not in patients[0]
+
+
 def test_bundle_structure_on_gold():
     record = gold_record("referrals", "ref_002")
     bundle = build_bundle(record)

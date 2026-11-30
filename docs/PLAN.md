@@ -1,24 +1,54 @@
-# Plan: UI workflow additions (status bar, manual fields, delete, reprocess, FHIR JSON drag-and-drop) — DONE 2026-11-30 (commit 52c8a9f)
-Goal: Ship the five requested UI workflows: (1) processing status bar reflecting pipeline steps (FR-10.6), (2) manual input of missing fields + letter regeneration (FR-10.7 / FR-8.7), (3) delete referrals from the queue (FR-10.8 / FR-8.5), (4) reprocess without re-upload (FR-10.9 / FR-8.6), (5) FHIR JSON drag-and-drop (FR-10.5 — already implemented in Phase 10; verify and confirm in spec). Spec updated to v1.7 (done, this plan).
-Out of scope: full end-to-end / real-model testing (owner will test manually in the browser; server-gated e2e tests stay deselected); click-to-highlight provenance and broad live field editing (spec §11 F-3/F-4); no MCP changes; no new dependencies.
-Approach: The pipeline already persists incremental state in SQLite and runs in a background thread, so all five items need only: a `stage` column written per step (D43), the original upload persisted to `data/uploads/` (D41), three new REST endpoints (delete, reprocess, manual fields → re-validate → re-draft → re-QA), and matching Streamlit widgets. Rejected alternatives: WebSocket/SSE push for the status bar (new service complexity for a local single-user tool — polling the existing detail endpoint suffices); re-running extraction on manual fields (wastes a model call and can overwrite the human's value — we skip straight to validate/draft/QA); fabricating provenance for manual values (breaks QA-2 verbatim and NFR-3 — D42: manual values carry no provenance, audit row records the edit).
+# Plan: `[DOB]` sentinel in the intake record (D44)
+
+Goal: a redacted DOB shows `[DOB]` in the intake record (like `[PATIENT_NAME]`) and stops
+generating a false "Missing information: patient.dob" warning on every referral.
+
+Out of scope: V-1 (DOB↔age) end-to-end detection — under the redaction contract the true
+DOB never reaches the validator, so seeded err_001/err_002 remain undetectable E2E
+(documented, not fixed). No FHIR/publish behavior change beyond omitting birthDate when
+only the sentinel is available.
+
+Approach: mirror the existing D21/D25 name-sentinel pattern. `Patient.dob` becomes
+`date | str | None`; `extract.py` backfills `"[DOB]"` whenever the redacted text contains
+a DOB span and the model left the field null (deterministic code is the authority, D5);
+the backfill also drops `missing_information` entries that the field now satisfies, so no
+false alert and no phantom DOB row in the manual-fields form (FR-10.7). Consumers guard
+on `isinstance(dob, date)`: V-1, the letter PDF frame, and the FHIR bundle. Referrals
+whose source contains **no** DOB (e.g. inc_001) are unchanged: null + still listed
+missing, so `incomplete/expected_missing.json` stays valid. Rejected alternatives:
+UI-only display patch (stored record stays lying — rejected, record is the source of
+truth and feeds FR-8.7), and restoring the DOB into the record before validation
+(rejected — violates the FR-2 redaction contract; PHI stays token-only until the
+FR-6.8 output boundary).
+
 Files to touch:
-- `ReferralRelay_SPEC.md` — v1.7 spec changes (DONE: FR-8.5/8.6/8.7, FR-10.5 explicit FHIR JSON, FR-10.6–10.9, Phase 11, D41–D43, config + layout `uploads/`)
-- `src/referralrelay/pipeline.py` — `stage` column + migration, `STAGES`, stage writes per step, `reset_for_reprocess()`, `apply_manual_fields()`
-- `src/referralrelay/api.py` — persist upload to `data/uploads/`; endpoints `DELETE /referrals/{doc_id}`, `POST /referrals/{doc_id}/reprocess`, `POST /referrals/{doc_id}/fields`; `stage` in detail response
-- `config/config.yaml` — `paths.uploads`
-- `ui/app.py` — status bar with polling (`st.rerun` loop), manual-fields form + regenerate, delete + reprocess buttons
-- `tests/test_api.py`, `tests/test_pipeline.py` — unit tests for new endpoints/stage tracking/manual fields (fake pipeline, server-free)
-Risks / unknowns:
-- `stage` column is a local SQLite schema change (in the project's own dev DB, not a shared migration system); existing DBs get `ALTER TABLE ... ADD COLUMN` guarded on first connect.
-- Streamlit polling uses `time.sleep` + `st.rerun` — standard for local apps, but polling interval (5s) is a guess; owner can judge feel during manual testing.
-- Manual field values are coerced text→schema type (int for functional_mobility, etc.); invalid input should 422, not corrupt the record.
+- `src/referralrelay/schemas.py` — `Patient.dob: date | str | None`
+- `src/referralrelay/extract.py` — sentinel backfill + satisfied-missing cleanup
+- `src/referralrelay/validate.py` — V-1 skips non-`date` dob
+- `src/referralrelay/letter.py` — PDF frame: sentinel passes through to span restore
+- `src/referralrelay/fhir_bundle.py` — `birthDate` only for real dates
+- `evals/eval_extraction.py` — D21 assertions: expect `"[DOB]"`, not missing
+- `tests/test_extract.py`, `tests/test_validate.py`, `tests/test_fhir.py`,
+  `tests/test_letter.py` — new sentinel tests first (test-first, rule 10), then
+  update the ref_001 integration assertions
+- `ReferralRelay_SPEC.md` — FR-3.5 gains the token clause (v1.7, no bump)
+- `docs/DECISIONS.md` (D44), `docs/PROGRESS.md`
+
+Risks / unknowns: Pydantic smart-union on `date | str` — `"1940-02-15"` must coerce to
+date, `"[DOB]"` stays str (verified by a schema test). Drafter may now see the `[DOB]`
+token in the record — the prompt already mandates token usage and FR-6.8 restores it;
+no prompt bump.
+
 Steps:
-- [ ] 1. Spec v1.7 edits (FR-8.5–8.7, FR-10.5–10.9, Phase 11, D41–D43, config/layout) (verify: `git diff ReferralRelay_SPEC.md` reads as intended)
-- [ ] 2. Tests first: `test_pipeline.py` (stage tracking per step, `reset_for_reprocess`, `apply_manual_fields` incl. 422-style invalid path/type) and `test_api.py` (DELETE 200/404/409-processing, reprocess 202/409-missing-file, fields → fake pipeline re-draft invoked; uploads dir written on POST /referrals) (verify: new tests fail for the right reason)
-- [ ] 3. `pipeline.py`: `stage` column + migration, stage writes in `_run_stages`, `reset_for_reprocess`, `apply_manual_fields` (remove missing_information entry + provenance entry per D42) (verify: step-2 pipeline tests pass)
-- [ ] 4. `api.py` + `config.yaml`: persist upload, three new endpoints, `stage` in `ReferralDetail` (verify: step-2 api tests pass)
-- [ ] 5. `ui/app.py`: status bar (poll `stage` every 5s via `st.rerun` while `processing`), manual-fields form for `missing_information`/QA-failed letters → POST fields, delete button (queue rows) + reprocess button (detail view); confirm uploader already accepts FHIR JSON drag-and-drop (verify: `pytest tests/test_ui.py -q` passes — FR-10.4 static check still holds)
-- [ ] 6. Full check: `.venv/bin/ruff check src tests && .venv/bin/bandit -r src -q && .venv/bin/python -m pytest -q tests --deselect tests/test_api.py::test_real_end_to_end_via_rest` (server-gated e2e deselected per owner — no full e2e) (verify: ruff + bandit clean, all non-e2e tests pass)
-- [ ] 7. Closeout: append `docs/PROGRESS.md`, update `docs/DECISIONS.md` (D41–D43), AGENTS.md state line; leave commit/push to owner (verify: owner manually tests UI in browser, then decides on commit)
-Done when: spec v1.7 committed to the tree (commit pending owner), all new unit tests + full check green (e2e deselected), owner confirms in the browser: status bar tracks pipeline steps; a `missing_information` value entered in the UI regenerates the letter; delete removes a queue referral; reprocess re-runs without re-upload; FHIR JSON drag-and-drop uploads.
+- [x] 1. Failing sentinel tests: extract backfill, satisfied-missing cleanup, V-1 skip,
+      FHIR omit, letter frame restore, schema union coercion (verify: pytest new tests fail)
+- [x] 2. Implement schema + extract backfill (verify: new extract/schema tests pass)
+- [x] 3. Guard consumers (validate/letter/fhir) (verify: their tests pass)
+- [x] 4. Update eval assertions + ref_001 integration test expectations (verify: grep, no stale `dob is None` assertions)
+- [x] 5. Spec FR-3.5 clause, D44, PROGRESS entry (verify: read back)
+- [x] 6. Full check: ruff + bandit + pytest (e2e deselected) (verify: all green)
+- [x] 7. Live check: re-run err_003 or ref_001 via API/pipeline → record shows
+      `[DOB]`, no missing entry (verify: sqlite record_json / GET /referrals)
+
+Done when: live referral record shows `"dob": "[DOB]"` with no `patient.dob` in
+`missing_information`, inc_001-style referrals still list it, and the full check passes.

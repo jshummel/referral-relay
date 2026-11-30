@@ -3,7 +3,17 @@ the extractor model emits."""
 
 from __future__ import annotations
 
-from referralrelay.schemas import IntakeRecord
+from datetime import date
+
+from referralrelay.schemas import IntakeRecord, Patient
+
+
+def test_patient_dob_accepts_dates_and_sentinel():
+    # D44: `date | str | None` — an ISO string still coerces to a real date
+    # (manual input, FR-8.7), while the redaction sentinel stays a string.
+    assert isinstance(Patient.model_validate({"dob": "1950-01-01"}).dob, date)
+    assert Patient.model_validate({"dob": "[DOB]"}).dob == "[DOB]"
+    assert Patient.model_validate({"dob": None}).dob is None
 
 
 def _base() -> dict:

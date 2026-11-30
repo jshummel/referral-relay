@@ -10,8 +10,8 @@ against the seed-42 gold:
 - every miss, recorded (NFR-5)
 
 `patient.name` and `patient.dob` are excluded from accuracy: they are redacted
-before the model sees them (D21), so the expected outputs are the
-`[PATIENT_NAME]` token and null + missing_information — checked separately as
+before the model sees them (D21/D44), so the expected outputs are the
+`[PATIENT_NAME]` and `[DOB]` tokens, not listed missing — checked separately as
 deterministic assertions, not measured against the gold values.
 
 The run is resumable: successful per-referral entries from a prior run with the
@@ -50,8 +50,8 @@ OUT = ROOT / "evals" / "extraction_results.json"
 
 TARGETS = {"field_level_accuracy": 0.85, "icd10_exact_match": 0.90}
 
-# Deterministic redaction assertions (D21), not accuracy measurements.
-TOKEN_FIELDS = {"patient.name": "[PATIENT_NAME]"}
+# Deterministic redaction assertions (D21/D44), not accuracy measurements.
+TOKEN_FIELDS = {"patient.name": "[PATIENT_NAME]", "patient.dob": "[DOB]"}
 
 
 def _norm(value):
@@ -143,10 +143,8 @@ def _process_one(ref_id: str) -> dict:
         for path, expected in TOKEN_FIELDS.items()
         if (actual := getattr(record.patient, path.split(".")[1])) != expected
     ]
-    if record.patient.dob is not None:
-        redaction_problems.append(f"patient.dob: expected null, got {record.patient.dob}")
-    if "patient.dob" not in record.missing_information:
-        redaction_problems.append("patient.dob not in missing_information")
+    if "patient.dob" in record.missing_information:
+        redaction_problems.append("patient.dob unexpectedly in missing_information")
 
     comparisons = _compare_leaves(record, gold)
     misses = [

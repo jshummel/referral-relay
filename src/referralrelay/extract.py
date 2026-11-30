@@ -31,7 +31,12 @@ from referralrelay.llm import (
     prompt_text,
 )
 from referralrelay.schemas import IngestedDoc, IntakeRecord, PageText, RedactedDoc
-from referralrelay.validate import required_fields_missing
+from referralrelay.validate import (
+    REQUIRED_FIELDS,
+    field_value,
+    is_blank,
+    required_fields_missing,
+)
 
 DOC_START = "<<<DOCUMENT_START>>>"
 DOC_END = "<<<DOCUMENT_END>>>"
@@ -142,6 +147,12 @@ def extract(
     # D5: deterministic code is the authority.
     if "[PATIENT_NAME]" in redacted.redacted_text and not (record.patient.name or "").strip():
         record.patient.name = "[PATIENT_NAME]"
+    # D44: a redacted DOB carries the typed token, like the name. The field
+    # holds "[DOB]" (restored at the FR-6.8 boundary) rather than null, so
+    # it is not reported missing. A source with no DOB span at all stays
+    # null + missing (e.g. inc_001).
+    if "[DOB]" in redacted.redacted_text and record.patient.dob is None:
+        record.patient.dob = "[DOB]"
     # The model occasionally leaves referral.referring_provider null even
     # though the protected "Referring provider:" line is visible in the
     # redacted text; recover it deterministically (D5).
@@ -154,6 +165,13 @@ def extract(
         if path not in listed:
             record.missing_information.append(path)
             listed.add(path)
+    # A required field the backfill just satisfied is no longer missing
+    # (deterministic code is the authority, D5/D44). Non-required entries
+    # the model emitted are left untouched.
+    record.missing_information = [
+        m for m in record.missing_information
+        if m not in REQUIRED_FIELDS or is_blank(field_value(record, m))
+    ]
 
     return ExtractResult(
         record=record,

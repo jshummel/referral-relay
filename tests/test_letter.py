@@ -190,6 +190,37 @@ def test_render_pro_layout_restores_frame_phi(tmp_path):
     assert "[PATIENT_NAME]" not in text and "[DOB]" not in text
 
 
+def test_render_pro_layout_restores_sentinel_dob(tmp_path):
+    """D44: the production record carries the `[DOB]` token; the frame must
+    restore the original from the stored spans (never crash on
+    `"[DOB]".isoformat()`, never print the token)."""
+    from test_qa import CLEAN_BODY
+
+    from referralrelay.schemas import IntakeRecord
+
+    src = "Patient: Mary Example\nDOB: 1948-03-12\n"
+    rec = IntakeRecord.model_validate({
+        "patient": {"name": "[PATIENT_NAME]", "dob": "[DOB]"},
+        "clinical": {},
+        "referral": {"payer": "Blue Fern PPO",
+                     "referring_provider": "Dr. Ada P. Test"},
+    })
+    spans = [
+        RedactionSpan(start=src.index("Mary Example"),
+                      end=src.index("Mary Example") + len("Mary Example"),
+                      phi_type="name", token="[PATIENT_NAME]", rule_id="name-label-1"),
+        RedactionSpan(start=src.index("1948-03-12"),
+                      end=src.index("1948-03-12") + len("1948-03-12"),
+                      phi_type="dob", token="[DOB]", rule_id="dob-label-1"),
+    ]
+    out = letter.render_letter_pdf(
+        make_clean_letter(CLEAN_BODY), tmp_path / "l.pdf",
+        record=rec, ingested_text=src, spans=spans)
+    text = pymupdf.open(out).load_page(0).get_text()
+    assert "1948-03-12" in text
+    assert "[DOB]" not in text
+
+
 def test_render_pro_never_signs_with_patient_name(tmp_path):
     """When the only name span in the source is the patient's, the provider
     fallback must NOT sign the letter as the patient — the generic signer

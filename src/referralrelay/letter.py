@@ -15,7 +15,7 @@ import json
 import re
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from fpdf import FPDF
@@ -348,8 +348,10 @@ def _render_pro(pdf: FPDF, record: IntakeRecord, body_text: str,
     payer = _latin1_safe(_frame_value(r.payer, ingested_text, spans,
                                       placeholder="[PAYER_ID]")
                          or "Prior Authorization Review")
-    dob = _frame_value(p.dob.isoformat() if p.dob else None, ingested_text, spans,
-                       placeholder="[DOB]")
+    # D44: p.dob is a date, the "[DOB]" sentinel (restored via the spans
+    # below), or None.
+    dob = _frame_value(p.dob.isoformat() if isinstance(p.dob, date) else p.dob,
+                       ingested_text, spans, placeholder="[DOB]")
     if dob:
         dob = _latin1_safe(dob)
 

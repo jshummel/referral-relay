@@ -154,6 +154,13 @@ def test_v1_skipped_when_dob_missing():
     assert not any(i.code == "DOB_AGE_MISMATCH" for i in validated.issues)
 
 
+def test_v1_skipped_when_dob_is_sentinel():
+    # D44: the production shape for a redacted DOB is the typed token, not a
+    # date — V-1 must skip it, not crash on it.
+    validated = validate(make_record(**{"patient.dob": "[DOB]"}), REF_DATE)
+    assert not any(i.code == "DOB_AGE_MISMATCH" for i in validated.issues)
+
+
 def test_v2_invalid_icd10():
     validated = validate(
         make_record(
