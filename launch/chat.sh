@@ -14,7 +14,7 @@ exec llama-server \
   --host 127.0.0.1 \
   --port 8080 \
   --ctx-size 8192 \
-  --n-gpu-layers 999 \
+  --n-gpu-layers 0 \
   --flash-attn on \
   --parallel 1 \
   --batch-size 2048 \
