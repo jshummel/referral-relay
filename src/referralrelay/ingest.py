@@ -154,6 +154,12 @@ def _fhir_to_text(bundle: dict) -> str:
     for res in entries:
         if res.get("resourceType") != "Composition":
             continue
+        # D16: the letter's "Date:" line is the pipeline's referral-date
+        # source (resolve_referral_date); without it V-4 would compare
+        # against the wall clock.
+        raw_date = res.get("date")
+        if raw_date:
+            lines.append(f"Date: {str(raw_date)[:10]}")
         for section in res.get("section") or []:
             title = section.get("title") or section.get("header") or "Section"
             div = (section.get("text") or {}).get("div", "")

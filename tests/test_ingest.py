@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import date
 
 import pytest
 from conftest import GENERATED, list_ref_ids
@@ -19,6 +20,7 @@ from referralrelay.ingest import (
     ingest_file,
     ingest_pdf,
 )
+from referralrelay.pipeline import resolve_referral_date
 from referralrelay.redact import redact_text
 from referralrelay.schemas import IngestRoute
 
@@ -99,6 +101,17 @@ def test_fhir_fixture_maps_deterministically(ref_id):
         assert fragment in doc.text, f"{ref_id}: {fragment!r} missing from mapped text"
     # Determinism: re-ingest gives identical text
     assert ingest_file(path).text == doc.text
+
+
+@pytest.mark.parametrize("ref_id", sorted(FHIR_EXPECTED))
+def test_fhir_fixture_emits_date_line(ref_id):
+    """The bundle's Composition.date must reach the D16 date path, else
+    resolve_referral_date falls back to the wall clock and V-4 DATE_ORDER
+    blocks drafting (see LESSONS: never default a document date)."""
+    path = GENERATED / "fhir" / f"{ref_id}.json"
+    doc = ingest_file(path)
+    assert "Date: 2026-11-01" in doc.text
+    assert resolve_referral_date(doc.text, None) == date(2026, 11, 1)
 
 
 @pytest.mark.parametrize("ref_id", sorted(FHIR_EXPECTED))

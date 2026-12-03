@@ -11,8 +11,16 @@ import re
 from datetime import date
 
 import pytest
-from conftest import load_clean_cases, load_incomplete_cases, load_seeded_error_cases
+from conftest import (
+    GENERATED,
+    load_clean_cases,
+    load_incomplete_cases,
+    load_intake,
+    load_seeded_error_cases,
+)
 
+from referralrelay.ingest import ingest_file
+from referralrelay.pipeline import resolve_referral_date
 from referralrelay.schemas import IntakeRecord, Route
 from referralrelay.validate import validate
 
@@ -205,6 +213,20 @@ def test_v4_admit_on_referral_date_ok():
     validated = validate(
         make_record(**{"referral.expected_admit_date": "2026-11-01"}), REF_DATE
     )
+    assert not any(i.code == "DATE_ORDER" for i in validated.issues)
+
+
+@pytest.mark.parametrize("ref_id", ["fhir_001", "fhir_002"])
+def test_v4_fhir_date_resolved_from_ingested_text(ref_id):
+    """Regression: FHIR-mapped text carries a `Date:` line, so the D16
+    resolved referral date is the bundle's date (not the wall clock) and
+    V-4 must not fire DATE_ORDER on the gold records."""
+    fhir_dir = GENERATED / "fhir"
+    doc = ingest_file(fhir_dir / f"{ref_id}.json")
+    ref_date = resolve_referral_date(doc.text, None)
+    assert ref_date == REF_DATE
+    intake = load_intake(fhir_dir / f"{ref_id}_intake.json")
+    validated = validate(intake, ref_date)
     assert not any(i.code == "DATE_ORDER" for i in validated.issues)
 
 
