@@ -123,7 +123,10 @@ def build_drafter_agent(model: OpenAIChatModel | None = None) -> Agent:
         output_type=DraftLetter,
         deps_type=DrafterDeps,
         system_prompt=prompt_text("draft"),
-        model_settings={"temperature": 0.0},
+        model_settings={
+            "temperature": 0.0,
+            "max_tokens": cfg.get("max_tokens"),  # output cap; prevents tool-call truncation
+        },
         retries={"output": 2},
     )
     return agent

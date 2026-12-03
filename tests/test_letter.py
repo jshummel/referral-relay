@@ -33,7 +33,7 @@ def test_drafter_agent_configured_per_spec():
     agent = letter.build_drafter_agent()
     assert agent.output_type is DraftLetter
     assert agent.model.model_name == cfg["model"]
-    assert agent.model_settings == {"temperature": 0.0}
+    assert agent.model_settings == {"temperature": 0.0, "max_tokens": cfg["max_tokens"]}
 
 
 # ---------------------------------------------------------------------------

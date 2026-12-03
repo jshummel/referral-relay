@@ -71,9 +71,11 @@ def test_agent_configured_per_spec():
 
 
 def test_temperature_is_zero():
-    # FR-3.2: extractor overrides sampling temperature to 0.
+    # FR-3.2: extractor overrides sampling temperature to 0, and the
+    # configured output cap is wired into the agent (config llm.max_tokens).
+    cfg = load_config()["llm"]
     agent = build_extractor_agent()
-    assert agent.model_settings == {"temperature": 0.0}
+    assert agent.model_settings == {"temperature": 0.0, "max_tokens": cfg["max_tokens"]}
 
 
 # ---------------------------------------------------------------------------

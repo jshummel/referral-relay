@@ -75,7 +75,10 @@ def build_extractor_agent(model: OpenAIChatModel | None = None) -> Agent:
         output_type=IntakeRecord,
         deps_type=RedactedDeps,
         system_prompt=prompt_text("extract"),
-        model_settings={"temperature": 0.0},  # FR-3.2
+        model_settings={  # FR-3.2
+            "temperature": 0.0,
+            "max_tokens": cfg.get("max_tokens"),  # output cap; prevents tool-call truncation
+        },
         retries={"output": 2},  # FR-3.2: max 2 output-validation retries
     )
     return agent
